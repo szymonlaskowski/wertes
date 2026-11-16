@@ -37,9 +37,14 @@ export default function ProductLoading() {
           <PurchasePlaceholder />
         </div>
       </div>
-      <div className="mt-10 grid gap-8 md:grid-cols-2">
+      <div className="mt-10 chamfer-panel bg-surface p-3">
+        <PlaceholderLine className="w-60 max-w-full text-title" />
+        <div className="mt-5 grid gap-6 md:grid-cols-3">
+          <ParametersPlaceholder />
+        </div>
+      </div>
+      <div className="mt-10">
         <DescriptionPlaceholder />
-        <ParametersPlaceholder />
       </div>
       <ShelfPlaceholder />
     </main>
@@ -75,7 +80,7 @@ function PurchasePlaceholder() {
           <PlaceholderLine className="w-5" />
           <div className="placeholder mt-1 h-6 w-10" />
         </div>
-        <div className="placeholder rounded-box px-3 py-1.5 text-small font-semibold">
+        <div className="placeholder px-3 py-1.5 text-body font-semibold">
           <span className="invisible">Dodaj do koszyka</span>
         </div>
       </div>
