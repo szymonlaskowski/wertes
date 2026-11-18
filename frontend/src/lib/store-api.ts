@@ -33,6 +33,7 @@ export type ProductSummary = typeof productSummary.infer;
 
 const product = productSummary.merge({
   description: "string",
+  prices: { price: "string", currency_code: "string", currency_minor_unit: "number" },
   categories: type({ id: "number" }).array(),
   attributes: type({
     name: textWithEntities,
@@ -225,6 +226,18 @@ export async function countProducts() {
 
   const response = await getFromStoreApi("/products?per_page=1&_fields=id");
   return Number(response.headers.get("X-WP-Total"));
+}
+
+export const PRODUCT_LINKS_PER_PAGE = 100;
+
+export async function listProductPermalinks(page: number) {
+  "use cache: remote";
+  cacheLife("days");
+
+  const response = await getFromStoreApi(
+    `/products?per_page=${PRODUCT_LINKS_PER_PAGE}&page=${page}&orderby=id&order=asc&_fields=permalink`,
+  );
+  return type({ permalink: "string" }).array().assert(await response.json());
 }
 
 export async function findProductBySlug(slug: string) {

@@ -53,8 +53,9 @@ export async function generateStaticParams() {
 
 export async function generateMetadata(props: PageProps<"/produkty/[...path]">): Promise<Metadata> {
   const { path } = await props.params;
-  const { category } = await loadCategory(path);
-  return yoastMetadata(await findCategoryYoastHead(category.id), category.name);
+  const { category, page } = await loadCategory(path);
+  const metadata = yoastMetadata(await findCategoryYoastHead(category.id), category.name);
+  return { ...metadata, alternates: { canonical: categoryPagePath(toLocalPath(category.permalink), page) } };
 }
 
 export default async function CategoryPage(props: PageProps<"/produkty/[...path]">) {
@@ -127,14 +128,14 @@ async function CategoryResults({ category, page, view }: CategoryResultsProps) {
 
   return (
     <div className="mt-5 grid gap-8 md:grid-cols-[240px_1fr]">
-      <div className="md:col-start-2">
+      <div className="min-w-0 md:col-start-2">
         <MobileFilters categoryPath={categoryPath} view={view} facets={facets} total={total} />
         <SelectedFilters categoryPath={categoryPath} view={view} facets={facets} />
         <SortBar categoryPath={categoryPath} view={view} total={total} />
         {products.length === 0 ? (
           <NoMatches categoryPath={categoryPath} view={view} />
         ) : (
-          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4">
+          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-4 *:reveal">
             {products.map((product) => (
               <ProductTile key={product.id} product={product} />
             ))}
@@ -225,7 +226,7 @@ function CheckRows({ filter, rows, categoryPath, view }: FacetProps) {
               href={categoryViewUrl(categoryPath, toggledView, 1)}
               {...filterLinkProps}
               aria-current={isSelected ? "true" : undefined}
-              className="flex items-center justify-between gap-1"
+              className="flex items-center justify-between gap-1 touch:py-1"
             >
               <span className="flex items-center gap-1">
                 <CheckSquare isChecked={isSelected} />
@@ -246,7 +247,7 @@ function InStockOnlyToggle({ categoryPath, view }: { categoryPath: string; view:
       href={categoryViewUrl(categoryPath, withToggledInStockOnly(view), 1)}
       {...filterLinkProps}
       aria-current={view.inStockOnly ? "true" : undefined}
-      className="flex items-center gap-1 font-semibold"
+      className="flex items-center gap-1 font-semibold touch:py-1"
     >
       <CheckSquare isChecked={view.inStockOnly} />
       <span className="link-line">Tylko dostępne</span>
@@ -346,8 +347,8 @@ function selectedFilterChips(categoryPath: string, view: CategoryView, facets: S
 function SortBar({ categoryPath, view, total }: { categoryPath: string; view: CategoryView; total: number }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-small">
-      <nav aria-label="Sortowanie" className="flex flex-wrap gap-x-2">
-        <span className="text-mute">Sortuj:</span>
+      <nav aria-label="Sortowanie" className="flex max-w-full gap-x-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] max-lg:mask-r-from-85%">
+        <span className="py-1 text-mute">Sortuj:</span>
         {SORT_OPTIONS.map((option) => {
           const isActive = option === view.sort;
           return (
@@ -356,7 +357,7 @@ function SortBar({ categoryPath, view, total }: { categoryPath: string; view: Ca
               href={categoryViewUrl(categoryPath, withSort(view, option), 1)}
               {...filterLinkProps}
               aria-current={isActive ? "true" : undefined}
-              className={isActive ? "font-semibold" : ""}
+              className={isActive ? "py-1 font-semibold" : "py-1"}
             >
               <span className="link-line">{option.label}</span>
             </Link>

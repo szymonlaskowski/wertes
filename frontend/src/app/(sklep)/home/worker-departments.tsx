@@ -82,7 +82,7 @@ export function WorkerDepartments({ categories, others }: { categories: Category
     <section id="dzialy" aria-labelledby="dzialy-naglowek" className="page-width py-10 max-md:-order-1">
       <div className="grid gap-x-3 gap-y-5 lg:grid-cols-4">
         <div className="max-lg:contents">
-          <div>
+          <div className="reveal">
             <h2 id="dzialy-naglowek" className="text-title">
               Wybierz dział
             </h2>
@@ -90,7 +90,7 @@ export function WorkerDepartments({ categories, others }: { categories: Category
           </div>
           <OtherDepartments departments={others} />
         </div>
-        <nav aria-label="Działy według części ciała" className="relative grid grid-cols-2 gap-x-2 gap-y-4 md:block md:aspect-square lg:col-span-3 lg:ml-auto lg:w-full lg:max-w-112">
+        <nav aria-label="Działy według części ciała" className="relative grid grid-cols-2 gap-x-2 gap-y-4 reveal md:block md:aspect-square lg:col-span-3 lg:ml-auto lg:w-full lg:max-w-112">
           {zones.map((zone) => (
             <ZoneLink key={zone.slug} zone={zone} category={findBySlug(categories, zone.slug)} />
           ))}
@@ -162,7 +162,7 @@ function OtherDepartments({ departments }: { departments: Category[] }) {
   const smallerDepartments = departments.slice(VISIBLE_OTHER_DEPARTMENTS);
 
   return (
-    <div className="max-lg:order-last lg:mt-5">
+    <div className="reveal max-lg:order-last lg:mt-5">
       <h3 className="font-semibold">Pozostałe działy</h3>
       <DepartmentList departments={largestDepartments} />
       {smallerDepartments.length > 0 && (

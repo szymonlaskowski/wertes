@@ -44,7 +44,7 @@ export function FilterSheet({ selectedCount, resultLabel, clearHref, children }:
             <h2 id="filtry-naglowek" className="text-title">
               Filtry
             </h2>
-            <button type="button" onClick={closeSheet} className="text-small font-semibold">
+            <button type="button" onClick={closeSheet} className="-m-2 p-2 text-small font-semibold">
               <span className="link-line">Zamknij</span>
             </button>
           </header>

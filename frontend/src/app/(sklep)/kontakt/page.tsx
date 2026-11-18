@@ -49,7 +49,7 @@ export default function ContactPage() {
             ))}
             <div>
               <dt className="text-small text-mute">Godziny pracy</dt>
-              <dd>Poniedziałek – piątek, 8:00 – 16:00</dd>
+              <dd>{company.openingHours}</dd>
             </div>
           </dl>
         </section>

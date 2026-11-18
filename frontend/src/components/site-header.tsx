@@ -22,7 +22,7 @@ export async function SiteHeader() {
         <div className="ml-auto flex items-center gap-3 pb-1.5 font-semibold md:ml-0">
           <Link href="/konto/" prefetch={false} className={iconLinkClassName}>
             <AccountIcon />
-            <span className="link-line max-sm:sr-only">Konto</span>
+            <span className="link-line max-lg:sr-only">Konto</span>
           </Link>
           <CartButton className={iconLinkClassName} />
         </div>
@@ -38,12 +38,12 @@ function TopBar() {
   return (
     <div className="bg-ink text-small text-paper">
       <div className="page-width flex flex-wrap items-center gap-x-4 py-1">
-        <b className="font-semibold">Sklep i&nbsp;hurtownia BHP</b>
+        <b className="font-semibold max-sm:hidden">Sklep i&nbsp;hurtownia BHP</b>
         <span>Darmowa dostawa od&nbsp;{company.freeShippingFrom}</span>
         <span className="max-md:hidden">Faktura VAT do&nbsp;każdego zamówienia</span>
         <a
           href={company.phoneHref}
-          className="ml-auto font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
+          className="-my-1 ml-auto py-1 font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
         >
           <span className="link-line">{company.phone}</span>
         </a>

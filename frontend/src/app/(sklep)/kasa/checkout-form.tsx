@@ -43,11 +43,15 @@ export function CheckoutForm() {
   }, []);
 
   if (isLoadingStoredCart || isLoadingAccount) {
-    return <p role="status">Wczytuję koszyk…</p>;
+    return (
+      <p role="status" className="mt-5">
+        Wczytuję koszyk…
+      </p>
+    );
   }
   if (cart === null || cart.items_count === 0) {
     return (
-      <p>
+      <p className="mt-5">
         Twój koszyk jest pusty.{" "}
         <Link href="/" className="link-line">
           Wróć do sklepu
@@ -305,8 +309,10 @@ function OrderSummary({ cart }: { cart: Cart }) {
           <dd className="text-right">−{formatGrosze(discountGrosze)}</dd>
         </>
       )}
-      <dt className="mt-1 font-semibold">Do zapłaty brutto</dt>
-      <dd className="mt-1 text-right text-title">{formatGrosze(Number(totals.total_price))}</dd>
+      <div className="col-span-2 mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
+        <dt className="font-semibold">Do zapłaty brutto</dt>
+        <dd className="ml-auto text-title">{formatGrosze(Number(totals.total_price))}</dd>
+      </div>
     </dl>
   );
 }

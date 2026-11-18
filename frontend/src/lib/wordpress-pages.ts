@@ -4,6 +4,12 @@ import { cleanArticleHtml, LIVE_SHOP_URL } from "./articles";
 import { decodeHtmlEntities } from "./html-entities";
 import { getFromWordpress } from "./store-api";
 
+export const SIZE_TABLES = [
+  { brand: "Portwest", covers: "Odzież, obuwie, rękawice", slug: "tabela-rozmiarow-portwest" },
+  { brand: "Base", covers: "Obuwie", slug: "tabela-rozmiarow-base" },
+  { brand: "Rawpol", covers: "Odzież, obuwie, rękawice", slug: "tabela-rozmiarow-rawpol" },
+];
+
 export const CONTENT_PAGE_SLUGS = [
   "regulamin",
   "polityka-prywatnosci",
@@ -11,13 +17,21 @@ export const CONTENT_PAGE_SLUGS = [
   "reklamacje",
   "rabaty-na-duze-zamowienia",
   "znakowanie-odziezy",
-  "tabele-rozmiarow",
-  "tabela-rozmiarow-base",
-  "tabela-rozmiarow-portwest",
-  "tabela-rozmiarow-rawpol",
+  ...SIZE_TABLES.map((table) => table.slug),
 ];
 
-const LOCAL_PAGE_SLUGS = [...CONTENT_PAGE_SLUGS, "o-nas", "kontakt"];
+const LOCAL_PAGE_SLUGS = [...CONTENT_PAGE_SLUGS, "tabele-rozmiarow", "o-nas", "kontakt"];
+
+const RETURNS_WIDGET = /<div id="ak_returns_banner_[^"]*"><\/div>\s*<script[^>]*><\/script>/;
+const RETURNS_SHIPPING_LINK =
+  '<p>Zwrot nadasz w Paczkomacie albo w punkcie przez <a href="https://wygodnezwroty.pl/wertes">Wygodne Zwroty</a>.</p>';
+const LEADING_TEXT_BLOCK = /^(?:\s|<div[^>]*wp-block-spacer[^>]*><\/div>)*<(h[1-6]|p)[^>]*>([\s\S]*?)<\/\1>/;
+const BOLD_ONLY_PARAGRAPH = /<p[^>]*>\s*((?:<strong>[^<]*<\/strong>)+)\s*<\/p>/g;
+const CHAPTER_WORD = "ROZDZIAŁ";
+const CHAPTER_NUMBER_PREFIX = /^(?:ROZDZIAŁ|§)\s*\d+\.\s*/;
+const NUMBERED_STEP_HEADING = /<h3[^>]*>\s*(?:<strong>)?(\d+)\.(?:<\/strong>)?\s*([\s\S]*?)<\/h3>/g;
+const CLAIM_FORM_LINK = /href="(https:\/\/zwroty\.responso\.com\/[^"]+)"/;
+const SIZE_IN_CENTIMETRES = /(\d+)\s*×\s*(\d+)\s*cm/;
 
 const textWithEntities = type("string").pipe(decodeHtmlEntities);
 
@@ -64,14 +78,135 @@ async function readWordpressPages(slug: string, fields: string) {
   return pages;
 }
 
-export function cleanPageHtml(wordpressHtml: string, siteUrl: string) {
-  const withoutDuplicateTitle = cleanArticleHtml(wordpressHtml, siteUrl).replace(/<h1[\s\S]*?<\/h1>/g, "");
-  let cleanHtml = withoutDuplicateTitle;
+export function cleanPageHtml(wordpressHtml: string, siteUrl: string, pageTitle: string) {
+  const withoutScripts = withReturnsLinkInsteadOfScripts(wordpressHtml);
+  const withoutTopHeading = withoutScripts.replace(/<h1[\s\S]*?<\/h1>/g, "");
+  const withoutTitle = withoutRepeatedTitle(withoutTopHeading, pageTitle);
+  const withLedes = sentenceHeadingsAsParagraphs(withoutTitle);
+  const withOwnImages = withoutHotlinkedImages(withLedes, siteUrl);
+  const withWholeLists = withoutEmptyItemsAndSplitLists(withOwnImages);
+  const withChapters = withChapterIds(boldChapterTitlesAsHeadings(withWholeLists));
+  const withSteps = withStepNumbers(withChapters);
+  return withLocalPageLinks(cleanArticleHtml(withSteps, siteUrl), siteUrl);
+}
+
+export function chapterList(cleanHtml: string) {
+  const chapters: { id: string; title: string }[] = [];
+  for (const heading of cleanHtml.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)) {
+    const titleWithoutNumber = textOf(heading[2]).trim().replace(CHAPTER_NUMBER_PREFIX, "");
+    chapters.push({ id: heading[1], title: sentenceCase(titleWithoutNumber) });
+  }
+  return chapters;
+}
+
+export function logoFormats(pageHtml: string) {
+  const formats: { name: string; widthCm: number; heightCm: number }[] = [];
+  const sectionsAfterEachHeading = pageHtml.split("<h3").slice(1);
+  for (const section of sectionsAfterEachHeading) {
+    const size = section.match(SIZE_IN_CENTIMETRES);
+    if (!size) {
+      continue;
+    }
+    const headingHtml = section.slice(section.indexOf(">") + 1, section.indexOf("</h3>"));
+    formats.push({ name: textOf(headingHtml).trim(), widthCm: Number(size[1]), heightCm: Number(size[2]) });
+  }
+  return formats;
+}
+
+export function claimFormUrl(pageHtml: string) {
+  const link = pageHtml.match(CLAIM_FORM_LINK);
+  if (!link) {
+    return null;
+  }
+  return link[1];
+}
+
+function boldChapterTitlesAsHeadings(html: string) {
+  return html.replace(BOLD_ONLY_PARAGRAPH, (paragraph, boldHtml: string) => {
+    const title = textOf(boldHtml).replace(/\s+/g, " ").trim();
+    if (!title.startsWith(CHAPTER_WORD)) {
+      return paragraph;
+    }
+    return `<h2>${title}</h2>`;
+  });
+}
+
+function withChapterIds(html: string) {
+  let chapterNumber = 0;
+  return html.replace(/<h2[^>]*>/g, () => {
+    chapterNumber += 1;
+    return `<h2 id="rozdzial-${chapterNumber}">`;
+  });
+}
+
+function withStepNumbers(html: string) {
+  return html.replace(
+    NUMBERED_STEP_HEADING,
+    '<h3 class="step-heading"><span class="step-number">$1</span><span>$2</span></h3>',
+  );
+}
+
+function sentenceCase(title: string) {
+  return title.charAt(0).toUpperCase() + title.slice(1).toLowerCase();
+}
+
+function withReturnsLinkInsteadOfScripts(html: string) {
+  const withReturnsLink = html.replace(RETURNS_WIDGET, RETURNS_SHIPPING_LINK);
+  return withReturnsLink.replace(/<script[\s\S]*?<\/script>/g, "");
+}
+
+export function withoutRepeatedTitle(html: string, pageTitle: string) {
+  const leadingBlock = html.match(LEADING_TEXT_BLOCK);
+  if (!leadingBlock) {
+    return html;
+  }
+  const repeatsTitle = lettersOf(leadingBlock[2]) === lettersOf(pageTitle);
+  if (!repeatsTitle) {
+    return html;
+  }
+  return html.slice(leadingBlock[0].length);
+}
+
+function sentenceHeadingsAsParagraphs(html: string) {
+  return html.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/g, (heading, content: string) => {
+    const isSentence = textOf(content).trim().endsWith(".");
+    if (isSentence) {
+      return `<p>${content}</p>`;
+    }
+    return heading;
+  });
+}
+
+function withoutHotlinkedImages(html: string, siteUrl: string) {
+  return html.replace(/<img[^>]*\ssrc="([^"]*)"[^>]*>/g, (image, source: string) => {
+    const isFromShopLibrary = source.startsWith(siteUrl) || source.startsWith(LIVE_SHOP_URL);
+    if (isFromShopLibrary) {
+      return image;
+    }
+    return "";
+  });
+}
+
+function withoutEmptyItemsAndSplitLists(html: string) {
+  const withoutEmptyItems = html.replace(/<li>\s*<\/li>/g, "");
+  return withoutEmptyItems.replace(/<\/ul>\s*<ul[^>]*>/g, "");
+}
+
+function withLocalPageLinks(html: string, siteUrl: string) {
+  let localHtml = html;
   for (const shopUrl of [siteUrl, LIVE_SHOP_URL]) {
     for (const slug of LOCAL_PAGE_SLUGS) {
-      cleanHtml = cleanHtml.replaceAll(`href="${shopUrl}/${slug}/`, `href="/${slug}/`);
-      cleanHtml = cleanHtml.replaceAll(`href="${shopUrl}/${slug}"`, `href="/${slug}/"`);
+      localHtml = localHtml.replaceAll(`href="${shopUrl}/${slug}/`, `href="/${slug}/`);
+      localHtml = localHtml.replaceAll(`href="${shopUrl}/${slug}"`, `href="/${slug}/"`);
     }
   }
-  return cleanHtml;
+  return localHtml;
+}
+
+function lettersOf(html: string) {
+  return textOf(html).toLowerCase().replace(/[^\p{L}]/gu, "");
+}
+
+function textOf(html: string) {
+  return decodeHtmlEntities(html.replace(/<[^>]+>/g, ""));
 }

@@ -86,7 +86,7 @@ export function MegaNav({ departments }: { departments: MegaNavDepartment[] }) {
             >
               <OpenDot />
               <span className="link-line">{department.label}</span>
-              <span className="text-small font-normal text-mute tabular-nums">{department.count}</span>
+              <span className="text-small font-normal text-mute tabular-nums md:max-lg:hidden">{department.count}</span>
             </Link>
             <div
               ref={(panel) => {

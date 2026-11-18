@@ -128,7 +128,7 @@ export function SearchBox({ categories }: { categories: SuggestedCategory[] }) {
 
   return (
     <div className="order-last w-full md:order-none md:flex-1">
-      <label htmlFor={inputId} className="text-small font-semibold">
+      <label htmlFor={inputId} className="text-small font-semibold max-md:sr-only">
         Szukaj po nazwie, kodzie albo normie
       </label>
       <Form

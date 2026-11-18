@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Button } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
-import { wordpressUrl } from "@/lib/store-api";
+import { formatCount, listBrands } from "@/lib/catalog";
+import { company } from "@/lib/company";
+import { countProducts, listCategories, wordpressUrl } from "@/lib/store-api";
 import { readAboutPage } from "@/lib/wordpress-pages";
 
 const ABOUT_PHOTO = "/wp-content/uploads/2021/10/O-nas.jpg";
@@ -11,7 +13,12 @@ const PROMOTIONS_PATH = "/produkty/promocje-i-nowosci/";
 export const metadata: Metadata = { title: "O nas" };
 
 export default async function AboutPage() {
-  const about = await readAboutPage();
+  const [about, totalProducts, categories] = await Promise.all([readAboutPage(), countProducts(), listCategories()]);
+  const figures = [
+    { figure: formatCount(totalProducts), label: "Produkty w\u00a0ofercie" },
+    { figure: formatCount(listBrands(categories).length), label: "Producenci" },
+    { figure: company.freeShippingFrom, label: "Próg darmowej dostawy" },
+  ];
 
   return (
     <main className="page-width pt-3 pb-10">
@@ -26,7 +33,15 @@ export default async function AboutPage() {
           className="object-cover"
         />
       </div>
-      <section aria-labelledby="kim-jestesmy" className="mt-8 grid gap-5 lg:grid-cols-2">
+      <dl className="mt-5 grid gap-3 sm:grid-cols-3 *:reveal">
+        {figures.map((item) => (
+          <div key={item.label} className="flex flex-col-reverse border-t-4 border-ink pt-2">
+            <dt>{item.label}</dt>
+            <dd className="text-title tabular-nums">{item.figure}</dd>
+          </div>
+        ))}
+      </dl>
+      <section aria-labelledby="kim-jestesmy" className="mt-8 grid gap-5 reveal lg:grid-cols-2">
         <h2 id="kim-jestesmy" className="text-title">
           Kim jesteśmy?
         </h2>
@@ -43,7 +58,7 @@ export default async function AboutPage() {
           </p>
         </div>
       </section>
-      <section aria-labelledby="o-sklepie" className="mt-8 grid gap-5 lg:grid-cols-2">
+      <section aria-labelledby="o-sklepie" className="mt-8 grid gap-5 reveal lg:grid-cols-2">
         <h2 id="o-sklepie" className="text-title">
           {about.about_us_title}
         </h2>

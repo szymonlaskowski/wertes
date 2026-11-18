@@ -16,7 +16,7 @@ export async function Bestsellers() {
         Najczęściej kupowane
         <LogoDot />
       </h2>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 lg:grid-cols-6 *:reveal">
         {bestsellers.map((product) => (
           <ProductTile key={product.id} product={product} />
         ))}

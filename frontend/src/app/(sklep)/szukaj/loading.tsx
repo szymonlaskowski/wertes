@@ -28,8 +28,8 @@ export default function SearchLoading() {
 
 function ResultRowPlaceholder() {
   return (
-    <li className="grid grid-cols-[72px_1fr] gap-x-2 gap-y-1 py-1.5 md:grid-cols-[96px_1fr_160px_200px] md:items-center md:gap-x-3">
-      <div className="placeholder size-9 max-md:row-span-3 md:size-12" />
+    <li className="grid grid-cols-[72px_1fr] gap-x-2 gap-y-1 py-1.5 xl:grid-cols-[96px_1fr_160px_208px] xl:items-center xl:gap-x-3">
+      <div className="placeholder size-9 max-xl:row-span-3 xl:size-12" />
       <div>
         <PlaceholderLine className="w-full max-w-60" />
         <PlaceholderLine className="w-15 text-small" />
@@ -38,7 +38,7 @@ function ResultRowPlaceholder() {
         <PlaceholderLine className="w-12 font-semibold" />
         <PlaceholderLine className="w-10 text-small" />
       </div>
-      <div className="placeholder px-3 py-1.5 text-body font-semibold justify-self-start md:justify-self-end">
+      <div className="placeholder px-3 py-1.5 text-body font-semibold justify-self-start xl:justify-self-end">
         <span className="invisible">Dodaj do koszyka</span>
       </div>
     </li>

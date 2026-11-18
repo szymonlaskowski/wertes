@@ -27,7 +27,7 @@ export function CartButton({ className }: { className: string }) {
           </span>
         )}
       </span>
-      <span className="link-line max-sm:sr-only">Koszyk</span>
+      <span className="link-line max-lg:sr-only">Koszyk</span>
       {itemCount > 0 && <span className="sr-only">, produktów: {itemCount}</span>}
     </Link>
   );

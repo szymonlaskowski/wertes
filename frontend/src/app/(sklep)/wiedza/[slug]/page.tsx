@@ -18,8 +18,11 @@ import {
 import { toLocalPath } from "@/lib/catalog-paths";
 import { findProductBySlug, wordpressUrl } from "@/lib/store-api";
 import { bindSingleLetterWords } from "@/lib/typography";
+import { withoutRepeatedTitle } from "@/lib/wordpress-pages";
 import { yoastMetadata } from "@/lib/yoast";
+import { DeliveryFacts } from "./delivery-facts";
 
+const DELIVERY_ARTICLE_SLUG = "koszt-i-czas-transportu";
 const LINKED_PRODUCTS = 4;
 const OTHER_ARTICLES = 4;
 
@@ -31,17 +34,33 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/wiedza/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
   const article = await loadArticle(slug);
-  return yoastMetadata(article.yoast_head_json, article.title.rendered);
+  const image = articleImage(article);
+  const images = image === undefined ? undefined : [{ url: image.source_url, alt: image.alt_text }];
+  const metadata = yoastMetadata(article.yoast_head_json, article.title.rendered);
+  return {
+    ...metadata,
+    alternates: { canonical: articlePath(article) },
+    openGraph: {
+      type: "article",
+      title: article.title.rendered,
+      description: article.yoast_head_json?.description,
+      publishedTime: article.date,
+      images,
+    },
+    twitter: { card: "summary_large_image", images },
+  };
 }
 
 export default async function ArticlePage(props: PageProps<"/wiedza/[slug]">) {
   const { slug } = await props.params;
   const article = await loadArticle(slug);
   const image = articleImage(article);
-  const contentHtml = cleanArticleHtml(article.content.rendered, wordpressUrl(""));
+  const articleHtml = withoutRepeatedTitle(article.content.rendered, article.title.rendered);
+  const contentHtml = cleanArticleHtml(articleHtml, wordpressUrl(""));
 
   return (
     <main className="page-width pt-3 pb-10">
+      <div aria-hidden className="reading-progress" />
       <nav aria-label="Ścieżka" className="text-small text-mute">
         <Link href="/wiedza/">
           <span className="link-line">Wiedza</span>
@@ -61,6 +80,7 @@ export default async function ArticlePage(props: PageProps<"/wiedza/[slug]">) {
               <Image src={image.source_url} alt={image.alt_text} fill preload sizes="(min-width: 1024px) 66vw, 100vw" className="object-cover" />
             </div>
           )}
+          {article.slug === DELIVERY_ARTICLE_SLUG && <DeliveryFacts />}
           <div className="article-body mt-5" dangerouslySetInnerHTML={{ __html: contentHtml }} />
         </article>
         <aside className="grid content-start gap-5 lg:sticky lg:top-3">

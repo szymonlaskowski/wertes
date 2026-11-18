@@ -38,7 +38,7 @@ async function ArticleList({ searchParams }: { searchParams: PageProps<"/wiedza"
   return (
     <>
       {showLeadArticle && <LeadArticle article={leadArticle} />}
-      <ul className="mt-8 grid gap-x-3 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-8 grid gap-x-3 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 *:reveal">
         {gridArticles.map((article) => (
           <ArticleCard key={article.slug} article={article} />
         ))}

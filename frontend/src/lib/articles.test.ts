@@ -19,6 +19,13 @@ test("article html loses lightbox icons and inline colors, product links become 
   );
 });
 
+test("article html keeps one top heading and drops numbers typed into an ordered list", () => {
+  const html = `<h1 class="wp-block-heading">Proces</h1><ol><li>1. Wybierz</li><li>10. Zapłać</li><li>1.5 m liny</li></ol><ul><li>2. miejsce</li></ul>`;
+  expect(cleanArticleHtml(html, site)).toBe(
+    `<h2 class="wp-block-heading">Proces</h2><ol><li>Wybierz</li><li>Zapłać</li><li>1.5 m liny</li></ol><ul><li>2. miejsce</li></ul>`,
+  );
+});
+
 test("linked products are listed once, in order of appearance", () => {
   const html = `<a href="/produkt/a/rdz/">x</a><a href="/produkt/b/nitrix/">y</a><a href="/produkt/a/rdz/">z</a>`;
   expect(linkedProductSlugs(html)).toEqual(["rdz", "nitrix"]);

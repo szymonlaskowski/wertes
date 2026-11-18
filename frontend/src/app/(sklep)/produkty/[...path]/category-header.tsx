@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { MoreSummary } from "@/components/more-summary";
+import { ShelfTile } from "@/components/shelf-tile";
 import { BRANDS_SLUG, childrenOf, formatCount, productCountLabel } from "@/lib/catalog";
 import { toLocalPath } from "@/lib/catalog-paths";
 import type { Category } from "@/lib/store-api";
@@ -56,7 +57,12 @@ function Shelves({ shelves, current }: { shelves: Category[]; current: Category 
       <ul className="grid grid-cols-2 gap-1 lg:grid-cols-4">
         {tileShelves.map((shelf, index) => (
           <li key={shelf.id} className={index < PHONE_SHELF_TILES ? "" : "max-lg:hidden"}>
-            <ShelfTile shelf={shelf} isCurrent={shelf === current} />
+            <ShelfTile
+              href={toLocalPath(shelf.permalink)}
+              name={shelf.name}
+              detail={formatCount(shelf.count)}
+              isCurrent={shelf === current}
+            />
           </li>
         ))}
       </ul>
@@ -76,22 +82,5 @@ function Shelves({ shelves, current }: { shelves: Category[]; current: Category 
         </details>
       )}
     </nav>
-  );
-}
-
-function ShelfTile({ shelf, isCurrent }: { shelf: Category; isCurrent: boolean }) {
-  const stateClassName = isCurrent
-    ? "bg-ink text-paper focus-visible:outline-accent"
-    : "bg-surface mouse:hover:bg-accent focus-visible:outline-ink";
-
-  return (
-    <Link
-      href={toLocalPath(shelf.permalink)}
-      aria-current={isCurrent ? "page" : undefined}
-      className={`block h-full chamfer-control px-2 py-1 focus-visible:outline-2 focus-visible:-outline-offset-4 transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.98] motion-reduce:transition-none ${stateClassName}`}
-    >
-      <span className="block font-semibold">{shelf.name}</span>
-      <span className="text-small tabular-nums">{formatCount(shelf.count)}</span>
-    </Link>
   );
 }

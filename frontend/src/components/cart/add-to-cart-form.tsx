@@ -73,7 +73,7 @@ function QuantityAndSubmit({ unit, isAdding, submitLabel }: { unit: string; isAd
       <label htmlFor="ilosc" className="font-semibold">
         Ilość ({unit})
       </label>
-      <div className="mt-1 flex gap-1">
+      <div className="mt-1 flex gap-1 max-md:[&>button]:flex-1 max-md:[&>button]:px-1">
         <div className="flex gap-0.5">
           <button type="button" aria-label="Zmniejsz ilość" onClick={() => stepQuantity("down")} className={stepButtonClassName}>
             −

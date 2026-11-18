@@ -111,12 +111,12 @@ function ResultRow({ product }: { product: ProductSummary }) {
   const productPath = toLocalPath(product.permalink);
 
   return (
-    <li className="group grid grid-cols-[72px_1fr] gap-x-2 gap-y-1 py-1.5 md:grid-cols-[96px_1fr_160px_200px] md:items-center md:gap-x-3">
+    <li className="group grid grid-cols-[72px_1fr] gap-x-2 gap-y-1 py-1.5 xl:grid-cols-[96px_1fr_160px_208px] xl:items-center xl:gap-x-3">
       <Link
         href={productPath}
         tabIndex={-1}
         aria-hidden
-        className="relative block size-9 overflow-hidden bg-surface max-md:row-span-3 md:size-12"
+        className="relative block size-9 overflow-hidden bg-surface max-xl:row-span-3 xl:size-12"
       >
         {mainImage && <Image src={mainImage.src} alt={mainImage.alt} fill sizes="96px" className="zoom-on-hover object-contain p-1 mix-blend-multiply" />}
         <span className="absolute top-1 left-1 flex">
@@ -130,7 +130,7 @@ function ResultRow({ product }: { product: ProductSummary }) {
         {product.sku && <p className="text-small text-mute">Kod {product.sku}</p>}
       </div>
       <div className={priceClassName} dangerouslySetInnerHTML={{ __html: product.price_html }} />
-      <div className="md:grid">
+      <div className="xl:grid">
         <RowAction product={product} productPath={productPath} />
       </div>
     </li>

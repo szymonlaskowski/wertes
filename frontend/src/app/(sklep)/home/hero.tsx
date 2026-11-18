@@ -22,25 +22,26 @@ export function Hero({
 }) {
   return (
     <section aria-labelledby="od-stop-do-glow" className="max-md:-order-2">
-      <div className="relative flex min-h-80 items-end">
+      <div className="relative flex min-h-64 items-end overflow-clip md:min-h-80">
         <Image
           src={wordpressUrl(BANNER_PHOTO)}
           alt="Pracownik w pomarańczowym kasku niesie rurę na budowie"
           fill
           preload
           sizes="100vw"
-          className="object-cover"
+          className="object-cover motion-safe:animate-settle"
         />
         <div className="page-width relative grid gap-x-3 lg:grid-cols-4">
-          <div className="chamfer-tile bg-ink p-3 text-paper md:chamfer-panel md:p-5 lg:col-span-2">
+          <div className="chamfer-tile bg-ink p-3 text-paper md:chamfer-panel md:p-5 lg:col-span-3 xl:col-span-2">
             <h1 id="od-stop-do-glow" className="text-title md:text-display">
-              Od&nbsp;stóp do&nbsp;głów.
+              <span className="block motion-safe:animate-line-up enter-delay-1">Od&nbsp;stóp</span>{" "}
+              <span className="block motion-safe:animate-line-up enter-delay-2">do&nbsp;głów.</span>
             </h1>
-            <p className="mt-2">
+            <p className="mt-2 motion-safe:animate-rise enter-delay-3">
               {productCountLabel(totalProducts)} od {brandCount} producentów dla ciebie i&nbsp;twojej firmy, z&nbsp;darmową
               dostawą od&nbsp;{company.freeShippingFrom}.
             </p>
-            <p className="mt-3">
+            <p className="mt-3 motion-safe:animate-rise enter-delay-4">
               <Button variant="accent" onInk href="#dzialy">
                 Wybierz dział
               </Button>
@@ -50,7 +51,7 @@ export function Hero({
       </div>
       <div aria-hidden className="hazard-tape h-1" />
       <div className="page-width">
-        <div className="mt-3 grid gap-3 max-md:hidden md:grid-cols-2">
+        <div className="mt-3 grid gap-3 max-md:hidden md:grid-cols-2 *:reveal">
           <FootwearTile footwear={footwear} />
           <OwnBrandTile product={ownBrandProduct} />
         </div>
@@ -118,7 +119,7 @@ function bulkDiscountThresholds() {
 
 function Perks() {
   return (
-    <dl className="mt-4 grid gap-x-3 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="mt-4 grid gap-x-3 gap-y-3 sm:grid-cols-2 lg:grid-cols-4 *:reveal">
       {perks.map((perk) => (
         <div key={perk.figure} className="border-t-4 border-ink pt-2">
           <dt className="text-figure">{perk.figure}</dt>

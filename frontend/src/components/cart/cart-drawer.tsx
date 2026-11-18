@@ -44,7 +44,7 @@ export function CartDrawer() {
           <h2 id="koszyk" className="text-title">
             Koszyk
           </h2>
-          <button type="button" onClick={closeCart} className="text-small font-semibold">
+          <button type="button" onClick={closeCart} className="-m-2 p-2 text-small font-semibold">
             <span className="link-line">Zamknij</span>
           </button>
         </header>

@@ -14,6 +14,7 @@ function productWithSizes(terms: { name: string; slug: string }[], variationSlug
     is_in_stock: true,
     images: [],
     description: "",
+    prices: { price: "1000", currency_code: "PLN", currency_minor_unit: 2 },
     categories: [],
     attributes: [{ name: "Rozmiar", taxonomy: "pa_rozmiar", has_variations: true, terms }],
     variations: variationSlugs.map((slug, index) => ({

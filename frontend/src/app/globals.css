@@ -7,6 +7,40 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+  a,
+  button,
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+  button,
+  summary {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  dialog {
+    overscroll-behavior: contain;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-ink);
+  }
 }
 
 @theme inline {
@@ -79,6 +113,20 @@
   --duration-morph: 320ms;
   --duration-drawer: 280ms;
   --duration-zoom: 600ms;
+  --duration-enter: 640ms;
+  --duration-settle: 1600ms;
+  --stagger: 80ms;
+}
+
+@theme inline {
+  --animate-rise: rise var(--duration-enter) var(--ease-out) var(--enter-delay, 0s) both;
+  --animate-line-up: line-up var(--duration-enter) var(--ease-out) var(--enter-delay, 0s) backwards;
+  --animate-stamp: stamp var(--duration-morph) var(--ease-out) var(--enter-delay, 0s) both;
+  --animate-settle: settle var(--duration-settle) var(--ease-out) both;
+}
+
+@utility enter-delay-* {
+  --enter-delay: calc(var(--stagger) * --value(integer));
 }
 
 @utility text-display {
@@ -107,6 +155,13 @@
     var(--color-ink) 0 calc(var(--spacing) * 2),
     var(--color-accent) calc(var(--spacing) * 2) calc(var(--spacing) * 4)
   );
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: tape-run linear both;
+      animation-timeline: view();
+    }
+  }
 }
 
 @utility page-width {
@@ -123,7 +178,7 @@
 @utility link-line {
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
-  background-position: 0 100%;
+  background-position: 100% 100%;
   background-size: 0% 2px;
   transition: background-size var(--duration-hide) var(--ease-out);
 
@@ -132,6 +187,7 @@
   a:hover &,
   a:focus-visible &,
   .group:hover & {
+    background-position: 0 100%;
     background-size: 100% 2px;
     transition-duration: var(--duration-reveal);
   }
@@ -148,6 +204,96 @@
 ::view-transition-group(.product-image) {
   animation-duration: var(--duration-morph);
   animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(.page-exit) {
+  animation: page-exit var(--duration-hide) var(--ease-out) both;
+}
+
+::view-transition-new(.page-enter) {
+  animation: page-enter var(--duration-panel) var(--ease-out) calc(var(--duration-hide) / 2) both;
+}
+
+@keyframes page-exit {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--spacing);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--spacing) * 3);
+  }
+}
+
+@keyframes line-up {
+  from {
+    translate: 0 calc(100% + 1em);
+    clip-path: inset(-1em -1em calc(100% + 1em) -1em);
+  }
+  to {
+    translate: 0 0;
+    clip-path: inset(-1em -1em -0.25em -1em);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 2.4;
+  }
+}
+
+@keyframes settle {
+  from {
+    scale: 1.08;
+  }
+}
+
+@keyframes draw {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes tape-run {
+  to {
+    background-position-x: calc(var(--spacing) * 48);
+  }
+}
+
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: rise var(--ease-out) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry calc(var(--spacing) * 20);
+    }
+  }
+}
+
+@utility reading-progress {
+  display: none;
+
+  @supports (animation-timeline: scroll()) {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    display: block;
+    height: calc(var(--spacing) / 2);
+    background-color: var(--color-accent);
+    transform-origin: 0 50%;
+    animation: draw linear both;
+    animation-timeline: scroll(root);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -193,22 +339,63 @@
   & :where(h2) {
     margin: calc(var(--spacing) * 6) 0 calc(var(--spacing) * 2);
     font-family: var(--font-display);
-    font-weight: var(--text-title--font-weight);
+    font-weight: var(--text-figure--font-weight);
     text-transform: uppercase;
-    font-size: var(--text-title);
-    line-height: var(--text-title--line-height);
+    font-size: var(--text-figure);
+    line-height: var(--text-figure--line-height);
+    scroll-margin-top: calc(var(--spacing) * 3);
   }
   & :where(h3, h4) {
     margin: calc(var(--spacing) * 4) 0 var(--spacing);
     font-weight: 600;
+  }
+  & :where(h2, h3):first-child {
+    margin-top: 0;
+  }
+  & :where(.step-heading) {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    margin-top: calc(var(--spacing) * 5);
+    margin-bottom: calc(var(--spacing) * 2);
+  }
+  & :where(.step-number),
+  & :where(ol > li)::before {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: calc(var(--spacing) * 5);
+    height: calc(var(--spacing) * 5);
+    background: var(--color-ink);
+    color: var(--color-accent);
+    font-family: var(--font-display);
+    font-size: var(--text-figure);
+    font-weight: var(--text-figure--font-weight);
+    line-height: var(--text-figure--line-height);
+    font-variant-numeric: tabular-nums;
+    clip-path: polygon(0 0, calc(100% - var(--chamfer-plate)) 0, 100% var(--chamfer-plate), 100% 100%, 0 100%);
   }
   & :where(ul) {
     padding-left: calc(var(--spacing) * 3);
     list-style: disc;
   }
   & :where(ol) {
-    padding-left: calc(var(--spacing) * 3);
-    list-style: decimal;
+    list-style: none;
+    counter-reset: step;
+  }
+  & :where(ol > li) {
+    position: relative;
+    min-height: calc(var(--spacing) * 5);
+    margin-bottom: calc(var(--spacing) * 2);
+    padding-top: var(--spacing);
+    padding-left: calc(var(--spacing) * 7);
+    counter-increment: step;
+  }
+  & :where(ol > li)::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+    content: counter(step);
   }
   & :where(strong) {
     font-weight: 600;

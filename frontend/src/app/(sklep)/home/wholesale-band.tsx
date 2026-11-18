@@ -4,7 +4,7 @@ import { company } from "@/lib/company";
 const offers = [
   { title: "Faktura", detail: "Faktura VAT na\u00a0firmę do\u00a0każdego zamówienia" },
   { title: "Dostawa", detail: `Darmowa od\u00a0${company.freeShippingFrom}` },
-  { title: "Znakowanie", detail: "Logo firmy na\u00a0odzieży: folia flex, flock, sublimacja" },
+  { title: "Znakowanie", detail: "Logo firmy na\u00a0odzieży: haft, nadruk DTF i\u00a0DTG" },
   { title: "Doradztwo", detail: "Telefon odbiera osoba, która zna magazyn" },
 ];
 
@@ -12,8 +12,8 @@ export function WholesaleBand() {
   return (
     <section aria-labelledby="dla-firm" className="bg-ink text-paper">
       <div aria-hidden className="hazard-tape h-2" />
-      <div className="page-width grid gap-x-3 gap-y-5 py-10 lg:grid-cols-4">
-        <div className="lg:col-span-2">
+      <div className="page-width grid gap-x-3 gap-y-5 py-10 xl:grid-cols-4">
+        <div className="reveal xl:col-span-2">
           <h2 id="dla-firm" className="text-title md:text-display">
             Ubierzemy całą załogę.
           </h2>
@@ -30,7 +30,7 @@ export function WholesaleBand() {
             </Button>
           </p>
         </div>
-        <dl className="grid content-end gap-x-3 gap-y-3 sm:grid-cols-2 lg:col-span-2">
+        <dl className="grid content-end gap-x-3 gap-y-3 sm:grid-cols-2 lg:grid-cols-4 xl:col-span-2 xl:grid-cols-2 *:reveal">
           {offers.map((offer) => (
             <div key={offer.title}>
               <dt className="text-figure text-accent">{offer.title}</dt>

@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { HelpWidget } from "@/components/help-widget";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -20,7 +21,14 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: "Wertes", template: "%s | Wertes" },
+  openGraph: { siteName: "Wertes", locale: "pl_PL", type: "website" },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1a1a18",
 };
 
 const stylesWithoutJavaScript = `
@@ -51,7 +59,7 @@ const stylesWithoutJavaScript = `
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pl" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
+    <html lang="pl" data-scroll-behavior="smooth" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
       <head>
         <noscript>
           <style>{stylesWithoutJavaScript}</style>

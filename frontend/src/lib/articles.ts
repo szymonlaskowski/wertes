@@ -105,11 +105,17 @@ export function readingMinutes(html: string) {
 
 export function cleanArticleHtml(wordpressHtml: string, siteUrl: string) {
   const withoutLightboxIcons = wordpressHtml.replace(/<a[^>]*wpcp-lightbox-trigger[\s\S]*?<\/a>/g, "");
-  let cleanHtml = withoutLightboxIcons.replace(/\sstyle="[^"]*"/g, "");
+  const withoutInlineStyles = withoutLightboxIcons.replace(/\sstyle="[^"]*"/g, "");
+  const withOneTopHeading = withoutInlineStyles.replace(/<(\/?)h1/g, "<$1h2");
+  let cleanHtml = withoutTypedListNumbers(withOneTopHeading);
   for (const shopUrl of [siteUrl, LIVE_SHOP_URL]) {
     cleanHtml = cleanHtml.replaceAll(`href="${shopUrl}/produkt`, 'href="/produkt');
   }
   return cleanHtml;
+}
+
+function withoutTypedListNumbers(html: string) {
+  return html.replace(/<ol[\s\S]*?<\/ol>/g, (orderedList) => orderedList.replace(/<li>\s*\d+\.\s+/g, "<li>"));
 }
 
 export function linkedProductSlugs(html: string) {

@@ -9,6 +9,7 @@ export const company = {
   phoneHref: "tel:+48780531108",
   email: "biuro@wertes.pl",
   emailHref: "mailto:biuro@wertes.pl",
+  openingHours: "Poniedziałek – piątek, 8:00 – 16:00",
   freeShippingFrom: `${FREE_SHIPPING_FROM_ZLOTY} zł`,
   freeShippingFromGrossGrosze: FREE_SHIPPING_FROM_ZLOTY * 100,
   bulkDiscounts: [
