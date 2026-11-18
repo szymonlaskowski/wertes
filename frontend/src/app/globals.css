@@ -47,6 +47,11 @@
   --font-*: initial;
   --font-sans: var(--font-barlow);
   --font-display: var(--font-barlow-condensed);
+
+  --animate-rise: rise var(--duration-enter) var(--ease-out) var(--enter-delay, 0s) both;
+  --animate-line-up: line-up var(--duration-enter) var(--ease-out) var(--enter-delay, 0s) backwards;
+  --animate-stamp: stamp var(--duration-morph) var(--ease-out) var(--enter-delay, 0s) both;
+  --animate-settle: settle var(--duration-settle) var(--ease-out) both;
 }
 
 @theme {
@@ -116,13 +121,6 @@
   --duration-enter: 640ms;
   --duration-settle: 1600ms;
   --stagger: 80ms;
-}
-
-@theme inline {
-  --animate-rise: rise var(--duration-enter) var(--ease-out) var(--enter-delay, 0s) both;
-  --animate-line-up: line-up var(--duration-enter) var(--ease-out) var(--enter-delay, 0s) backwards;
-  --animate-stamp: stamp var(--duration-morph) var(--ease-out) var(--enter-delay, 0s) both;
-  --animate-settle: settle var(--duration-settle) var(--ease-out) both;
 }
 
 @utility enter-delay-* {

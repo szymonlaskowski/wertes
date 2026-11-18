@@ -72,13 +72,10 @@ function asideFor(slug: string, contentHtml: string) {
     return <ChapterList chapters={chapterList(contentHtml)} />;
   }
   const formUrl = claimFormUrl(contentHtml);
-  if (formUrl === null) {
-    return null;
-  }
-  if (slug === "zwroty-i-wymiany") {
+  if (slug === "zwroty-i-wymiany" && formUrl !== null) {
     return <ReturnStart formUrl={formUrl} />;
   }
-  if (slug === "reklamacje") {
+  if (slug === "reklamacje" && formUrl !== null) {
     return <ComplaintStart formUrl={formUrl} />;
   }
   return null;

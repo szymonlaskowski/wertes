@@ -7,9 +7,8 @@ import { NormPlate } from "@/components/norm-plate";
 import { ProductTile } from "@/components/product-tile";
 import { categoryTrail, findProductShelf, productCountLabel } from "@/lib/catalog";
 import { routeSegments, toLocalPath } from "@/lib/catalog-paths";
-import { decodeHtmlEntities } from "@/lib/html-entities";
-import { siteUrl } from "@/lib/site-url";
-import type { Category, Product } from "@/lib/store-api";
+import { shopOpenGraph } from "@/lib/site-url";
+import type { Category } from "@/lib/store-api";
 import { findAnyProductPermalink, findProductBySlug, listBestsellersInStock, listCategories } from "@/lib/store-api";
 import { saleUnitOf } from "@/lib/sale-unit";
 import { bindSingleLetterWords } from "@/lib/typography";
@@ -19,6 +18,7 @@ import { NormMeanings } from "./norm-meanings";
 import { OrderTerms } from "./order-terms";
 import { Description, Parameters, PurchasePanel, attributeValues } from "./product-details";
 import { ProductGallery } from "./product-gallery";
+import { productDescription, ProductStructuredData } from "./product-structured-data";
 import { QuantityDiscounts } from "./quantity-discounts";
 
 export const ensureStatic = "navigation";
@@ -26,7 +26,6 @@ export const ensureStatic = "navigation";
 const BRAND_ATTRIBUTE = "Marka";
 const NORMS_ATTRIBUTE = "Normy";
 const SHELF_PRODUCTS = 4;
-const DESCRIPTION_LENGTH = 160;
 
 export async function generateStaticParams() {
   const permalink = await findAnyProductPermalink();
@@ -36,15 +35,13 @@ export async function generateStaticParams() {
 export async function generateMetadata(props: PageProps<"/produkt/[...path]">): Promise<Metadata> {
   const { path } = await props.params;
   const product = await loadProduct(path);
-  const description = productDescription(product);
   const mainImage = product.images.at(0);
   const images = mainImage === undefined ? undefined : [{ url: mainImage.src, alt: mainImage.alt }];
   return {
     title: product.name,
-    description,
+    description: productDescription(product),
     alternates: { canonical: toLocalPath(product.permalink) },
-    openGraph: { title: product.name, description, images },
-    twitter: { card: "summary_large_image", images },
+    openGraph: { ...shopOpenGraph, images },
   };
 }
 
@@ -107,37 +104,6 @@ export default async function ProductPage(props: PageProps<"/produkt/[...path]">
       )}
     </main>
   );
-}
-
-function productDescription(product: Product) {
-  const text = decodeHtmlEntities(product.description.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-  if (text.length <= DESCRIPTION_LENGTH) {
-    return text;
-  }
-  return `${text.slice(0, DESCRIPTION_LENGTH - 1).trimEnd()}…`;
-}
-
-function ProductStructuredData({ product, brand }: { product: Product; brand: string }) {
-  const price = Number(product.prices.price) / 10 ** product.prices.currency_minor_unit;
-  const availability = product.is_in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    sku: product.sku || undefined,
-    description: productDescription(product),
-    image: product.images.map((image) => image.src),
-    brand: brand ? { "@type": "Brand", name: brand } : undefined,
-    offers: {
-      "@type": "Offer",
-      url: `${siteUrl}${toLocalPath(product.permalink)}`,
-      price: price.toFixed(2),
-      priceCurrency: product.prices.currency_code,
-      availability,
-    },
-  };
-  const json = JSON.stringify(structuredData).replace(/</g, "\\u003c");
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
 }
 
 async function loadProduct(path: string[]) {

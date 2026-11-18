@@ -1,4 +1,4 @@
-type Chapter = { id: string; title: string };
+import type { Chapter } from "@/lib/wordpress-pages";
 
 export function ChapterList({ chapters }: { chapters: Chapter[] }) {
   return (

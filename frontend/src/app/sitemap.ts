@@ -7,6 +7,7 @@ import { countProducts, listCategories, listProductPermalinks, PRODUCT_LINKS_PER
 import { CONTENT_PAGE_SLUGS } from "@/lib/wordpress-pages";
 
 const SHOP_PAGES_SITEMAP_ID = "sklep";
+const PRODUCT_SITEMAP_PREFIX = "produkty-";
 const PRODUCT_PAGES_PER_SITEMAP = 10;
 const PRODUCTS_PER_SITEMAP = PRODUCT_LINKS_PER_PAGE * PRODUCT_PAGES_PER_SITEMAP;
 const ALL_ARTICLES = 100;
@@ -15,8 +16,11 @@ const FIXED_PATHS = ["/", "/o-nas/", "/kontakt/", "/wiedza/", "/tabele-rozmiarow
 
 export async function generateSitemaps() {
   const productSitemapCount = Math.ceil((await countProducts()) / PRODUCTS_PER_SITEMAP);
-  const productSitemapIds = Array.from({ length: productSitemapCount }, (_, index) => ({ id: `produkty-${index + 1}` }));
-  return [{ id: SHOP_PAGES_SITEMAP_ID }, ...productSitemapIds];
+  const sitemapIds = [{ id: SHOP_PAGES_SITEMAP_ID }];
+  for (let sitemapNumber = 1; sitemapNumber <= productSitemapCount; sitemapNumber++) {
+    sitemapIds.push({ id: `${PRODUCT_SITEMAP_PREFIX}${sitemapNumber}` });
+  }
+  return sitemapIds;
 }
 
 export default async function sitemap(props: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
@@ -25,7 +29,7 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
     return shopPageEntries();
   }
   await connection();
-  const sitemapNumber = Number(id.replace("produkty-", ""));
+  const sitemapNumber = Number(id.replace(PRODUCT_SITEMAP_PREFIX, ""));
   return productEntries(sitemapNumber);
 }
 

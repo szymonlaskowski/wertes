@@ -1,11 +1,11 @@
 import { type } from "arktype";
 import { cacheLife } from "next/cache";
 import { decodeHtmlEntities } from "./html-entities";
+import { LIVE_SHOP_URL } from "./site-url";
 import { getFromWordpress } from "./store-api";
 import { YOAST_FIELDS, yoastHead } from "./yoast";
 
 export const ARTICLES_PER_PAGE = 7;
-export const LIVE_SHOP_URL = "https://wertes.pl";
 const WORDS_READ_PER_MINUTE = 200;
 
 const textWithEntities = type("string").pipe(decodeHtmlEntities);
@@ -115,7 +115,11 @@ export function cleanArticleHtml(wordpressHtml: string, siteUrl: string) {
 }
 
 function withoutTypedListNumbers(html: string) {
-  return html.replace(/<ol[\s\S]*?<\/ol>/g, (orderedList) => orderedList.replace(/<li>\s*\d+\.\s+/g, "<li>"));
+  return html.replace(/<ol[\s\S]*?<\/ol>/g, withoutItemNumbers);
+}
+
+function withoutItemNumbers(orderedList: string) {
+  return orderedList.replace(/<li>\s*\d+\.\s+/g, "<li>");
 }
 
 export function linkedProductSlugs(html: string) {

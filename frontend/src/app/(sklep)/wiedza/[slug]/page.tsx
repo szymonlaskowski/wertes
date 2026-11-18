@@ -16,6 +16,7 @@ import {
   readingMinutes,
 } from "@/lib/articles";
 import { toLocalPath } from "@/lib/catalog-paths";
+import { shopOpenGraph } from "@/lib/site-url";
 import { findProductBySlug, wordpressUrl } from "@/lib/store-api";
 import { bindSingleLetterWords } from "@/lib/typography";
 import { withoutRepeatedTitle } from "@/lib/wordpress-pages";
@@ -36,18 +37,10 @@ export async function generateMetadata(props: PageProps<"/wiedza/[slug]">): Prom
   const article = await loadArticle(slug);
   const image = articleImage(article);
   const images = image === undefined ? undefined : [{ url: image.source_url, alt: image.alt_text }];
-  const metadata = yoastMetadata(article.yoast_head_json, article.title.rendered);
   return {
-    ...metadata,
+    ...yoastMetadata(article.yoast_head_json, article.title.rendered),
     alternates: { canonical: articlePath(article) },
-    openGraph: {
-      type: "article",
-      title: article.title.rendered,
-      description: article.yoast_head_json?.description,
-      publishedTime: article.date,
-      images,
-    },
-    twitter: { card: "summary_large_image", images },
+    openGraph: { ...shopOpenGraph, type: "article", publishedTime: article.date, images },
   };
 }
 

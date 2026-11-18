@@ -5,7 +5,7 @@ import { CartProvider } from "@/components/cart/cart-provider";
 import { HelpWidget } from "@/components/help-widget";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { siteUrl } from "@/lib/site-url";
+import { shopOpenGraph, siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -23,7 +23,7 @@ const barlowCondensed = Barlow_Condensed({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: "Wertes", template: "%s | Wertes" },
-  openGraph: { siteName: "Wertes", locale: "pl_PL", type: "website" },
+  openGraph: shopOpenGraph,
   twitter: { card: "summary_large_image" },
 };
 

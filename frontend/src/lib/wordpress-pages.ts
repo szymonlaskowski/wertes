@@ -1,7 +1,8 @@
 import { type } from "arktype";
 import { cacheLife } from "next/cache";
-import { cleanArticleHtml, LIVE_SHOP_URL } from "./articles";
+import { cleanArticleHtml } from "./articles";
 import { decodeHtmlEntities } from "./html-entities";
+import { LIVE_SHOP_URL } from "./site-url";
 import { getFromWordpress } from "./store-api";
 
 export const SIZE_TABLES = [
@@ -85,30 +86,40 @@ export function cleanPageHtml(wordpressHtml: string, siteUrl: string, pageTitle:
   const withLedes = sentenceHeadingsAsParagraphs(withoutTitle);
   const withOwnImages = withoutHotlinkedImages(withLedes, siteUrl);
   const withWholeLists = withoutEmptyItemsAndSplitLists(withOwnImages);
-  const withChapters = withChapterIds(boldChapterTitlesAsHeadings(withWholeLists));
+  const withChapterHeadings = boldChapterTitlesAsHeadings(withWholeLists);
+  const withChapters = withChapterIds(withChapterHeadings);
   const withSteps = withStepNumbers(withChapters);
-  return withLocalPageLinks(cleanArticleHtml(withSteps, siteUrl), siteUrl);
+  const cleanHtml = cleanArticleHtml(withSteps, siteUrl);
+  return withLocalPageLinks(cleanHtml, siteUrl);
 }
 
+export type Chapter = { id: string; title: string };
+
+export type LogoFormat = { name: string; widthCm: number; heightCm: number };
+
 export function chapterList(cleanHtml: string) {
-  const chapters: { id: string; title: string }[] = [];
+  const chapters: Chapter[] = [];
   for (const heading of cleanHtml.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)) {
-    const titleWithoutNumber = textOf(heading[2]).trim().replace(CHAPTER_NUMBER_PREFIX, "");
-    chapters.push({ id: heading[1], title: sentenceCase(titleWithoutNumber) });
+    const [, id, titleHtml] = heading;
+    const title = textOf(titleHtml).trim();
+    const titleWithoutNumber = title.replace(CHAPTER_NUMBER_PREFIX, "");
+    chapters.push({ id, title: sentenceCase(titleWithoutNumber) });
   }
   return chapters;
 }
 
 export function logoFormats(pageHtml: string) {
-  const formats: { name: string; widthCm: number; heightCm: number }[] = [];
-  const sectionsAfterEachHeading = pageHtml.split("<h3").slice(1);
-  for (const section of sectionsAfterEachHeading) {
+  const formats: LogoFormat[] = [];
+  const [, ...sectionsStartingWithHeading] = pageHtml.split("<h3");
+  for (const section of sectionsStartingWithHeading) {
     const size = section.match(SIZE_IN_CENTIMETRES);
     if (!size) {
       continue;
     }
-    const headingHtml = section.slice(section.indexOf(">") + 1, section.indexOf("</h3>"));
-    formats.push({ name: textOf(headingHtml).trim(), widthCm: Number(size[1]), heightCm: Number(size[2]) });
+    const headingStart = section.indexOf(">") + 1;
+    const headingEnd = section.indexOf("</h3>");
+    const name = textOf(section.slice(headingStart, headingEnd)).trim();
+    formats.push({ name, widthCm: Number(size[1]), heightCm: Number(size[2]) });
   }
   return formats;
 }

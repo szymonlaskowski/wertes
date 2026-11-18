@@ -1,4 +1,4 @@
-type LogoFormat = { name: string; widthCm: number; heightCm: number };
+import type { LogoFormat } from "@/lib/wordpress-pages";
 
 export function LogoFormats({ formats }: { formats: LogoFormat[] }) {
   return (
