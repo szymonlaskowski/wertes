@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { inputClassName } from "@/components/field";
-import { StockDot } from "@/components/stock-dot";
+import { type StockLevel, StockDot } from "@/components/stock-dot";
 import type { QuantityDiscountTier } from "@/lib/quantity-discounts";
 import {
   type PickerVariant,
@@ -52,19 +52,27 @@ export function VariantPurchaseForm({
 }: VariantPurchaseFormProps) {
   const linkQuery = useSyncExternalStore(subscribeToNothing, readLinkQuery, () => "");
   const [customerSelection, setCustomerSelection] = useState<Selection | null>(null);
-  const selection = customerSelection ?? selectionFromLink(picker, new URLSearchParams(linkQuery));
+  let selection = selectionFromLink(picker, new URLSearchParams(linkQuery));
+  if (customerSelection !== null) {
+    selection = customerSelection;
+  }
   const selectedVariant = findSelectedVariant(picker, selection);
   const priceHtml = selectedVariant ? selectedVariant.priceHtml : productPriceHtml;
   const isSelectedVariantOutOfStock = selectedVariant !== undefined && !selectedVariant.inStock;
+  let blockedReason: string | undefined;
+  if (isSelectedVariantOutOfStock) {
+    blockedReason = "Ten wariant jest chwilowo niedostępny.";
+  }
   const { focusImage } = useGalleryFocus();
   const isPhone = useSyncExternalStore(subscribeToPhoneWidth, readIsPhone, () => false);
 
-  const linkedVariantImage = customerSelection === null ? selectedVariant?.image : undefined;
+  const isShowingLinkedVariant = customerSelection === null;
+  const linkedVariantImage = selectedVariant?.image;
   useEffect(() => {
-    if (linkedVariantImage !== undefined) {
+    if (isShowingLinkedVariant && linkedVariantImage !== undefined) {
       focusImage(linkedVariantImage);
     }
-  }, [linkedVariantImage, focusImage]);
+  }, [isShowingLinkedVariant, linkedVariantImage, focusImage]);
 
   function choose(choice: VariantChoice, value: string) {
     setCustomerSelection(selectOption(picker, selection, choice.name, value));
@@ -81,7 +89,7 @@ export function VariantPurchaseForm({
       quantityUnit={unit.countOf}
       submitLabel="Dodaj do koszyka"
       quantityDiscounts={{ tiers: quantityDiscountTiers, countOf: unit.countOf, priceHtml }}
-      blockedReason={isSelectedVariantOutOfStock ? "Ten wariant jest chwilowo niedostępny." : undefined}
+      blockedReason={blockedReason}
     >
       <ProductPrice priceHtml={priceHtml} unit={unit} />
       <SelectedVariantStock picker={picker} selection={selection} variant={selectedVariant} />
@@ -143,16 +151,22 @@ function SelectedVariantStock({
   );
 }
 
-function variantStockLevel(variant: PickerVariant) {
+function variantStockLevel(variant: PickerVariant): StockLevel {
   if (!variant.inStock) {
     return "out";
   }
-  return variant.lowStock ? "low" : "available";
+  if (variant.lowStock) {
+    return "low";
+  }
+  return "available";
 }
 
 function variantStockText(variant: PickerVariant) {
+  if (variant.inStock && variant.lowStock) {
+    return "mało sztuk na stanie, wysyłka w 48 h";
+  }
   if (variant.inStock) {
-    return variant.lowStock ? "mało sztuk na stanie, wysyłka w 48 h" : "na stanie, wysyłka w 48 h";
+    return "na stanie, wysyłka w 48 h";
   }
   if (variant.nextDelivery !== null) {
     return `brak w magazynie, przewidywana dostawa ${variant.nextDelivery}`;
@@ -204,7 +218,7 @@ function ChoiceFieldset({
                   <span className="sr-only">{option.label}</span>
                 </span>
               ) : (
-                <span className={isInStock ? chipClassName : `${chipClassName} ${outOfStockChipClassName}`}>{option.label}</span>
+                <span className={chipClassNameFor(isInStock)}>{option.label}</span>
               )}
               {!isInStock && <span className="sr-only">, brak w magazynie</span>}
             </label>
@@ -266,6 +280,13 @@ function subscribeToPhoneWidth(onWidthChange: () => void) {
 
 function readIsPhone() {
   return window.matchMedia(PHONE_WIDTH_QUERY).matches;
+}
+
+function chipClassNameFor(isInStock: boolean) {
+  if (isInStock) {
+    return chipClassName;
+  }
+  return `${chipClassName} ${outOfStockChipClassName}`;
 }
 
 function subscribeToNothing() {

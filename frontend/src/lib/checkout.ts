@@ -114,7 +114,10 @@ export async function placeOrder(token: string, order: OrderRequest): Promise<Pl
 
 function checkoutRequestBody(order: OrderRequest) {
   const billingAddress = storeApiAddress(order.billing, order.phone);
-  const deliveryAddress = order.deliverTo === null ? billingAddress : storeApiAddress(order.deliverTo, order.phone);
+  let deliveryAddress = billingAddress;
+  if (order.deliverTo !== null) {
+    deliveryAddress = storeApiAddress(order.deliverTo, order.phone);
+  }
   const extensions: Record<string, object> = {
     "wpdesk-fakturownia-checkout": { _billing_nip: order.taxId, _billing_company: order.billing.company },
   };

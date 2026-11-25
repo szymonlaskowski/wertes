@@ -70,11 +70,27 @@ export function attributeValues(product: Product, attributeName: string) {
 }
 
 function Availability({ level, nextDelivery }: { level: StockLevel; nextDelivery: string | null }) {
-  if (level !== "out") {
+  if (level === "available") {
     return (
       <p className="flex items-center gap-1 text-small">
         <StockDot level={level} />
-        {level === "low" ? "Mało sztuk na stanie, wysyłka w 48 h" : "Na stanie, wysyłka w 48 h"}
+        Na stanie, wysyłka w 48 h
+      </p>
+    );
+  }
+  if (level === "low") {
+    return (
+      <p className="flex items-center gap-1 text-small">
+        <StockDot level={level} />
+        Mało sztuk na stanie, wysyłka w 48 h
+      </p>
+    );
+  }
+  if (nextDelivery !== null) {
+    return (
+      <p className="flex flex-wrap items-center gap-x-1 text-small">
+        <StockDot level="out" />
+        Brak w magazynie, przewidywana dostawa {nextDelivery}
       </p>
     );
   }
@@ -82,17 +98,10 @@ function Availability({ level, nextDelivery }: { level: StockLevel; nextDelivery
   return (
     <p className="flex flex-wrap items-center gap-x-1 text-small">
       <StockDot level="out" />
-      Brak w magazynie,
-      {nextDelivery === null ? (
-        <>
-          zapytaj o termin:
-          <a href={company.phoneHref} className="link-line">
-            {company.phone}
-          </a>
-        </>
-      ) : (
-        <span>przewidywana dostawa {nextDelivery}</span>
-      )}
+      Brak w magazynie, zapytaj o termin:
+      <a href={company.phoneHref} className="link-line">
+        {company.phone}
+      </a>
     </p>
   );
 }

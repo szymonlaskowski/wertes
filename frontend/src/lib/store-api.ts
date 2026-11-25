@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import { cacheLife } from "next/cache";
 import { decodeHtmlEntities } from "./html-entities";
-import { repairZeroVariablePrice } from "./price-html";
+import { type PriceRange, repairZeroVariablePrice } from "./price-html";
 
 const PRODUCTS_PER_PAGE = 24;
 const PRODUCT_SUMMARY_FIELDS = "id,name,slug,permalink,type,sku,price_html,prices,is_in_stock,low_stock_remaining,images";
@@ -21,6 +21,10 @@ export type Category = typeof listedCategory.infer & { count: number };
 
 const priceRange = type({ min_amount: "string", max_amount: "string" }).or("null");
 
+function withRepairedPriceHtml<Fields extends { price_html: string; prices: { price_range: PriceRange } }>(fields: Fields) {
+  return { ...fields, price_html: repairZeroVariablePrice(fields.price_html, fields.prices.price_range) };
+}
+
 const productSummaryFields = type({
   id: "number",
   name: textWithEntities,
@@ -35,10 +39,7 @@ const productSummaryFields = type({
   images: image.array(),
 });
 
-const productSummary = productSummaryFields.pipe((summary) => ({
-  ...summary,
-  price_html: repairZeroVariablePrice(summary.price_html, summary.prices.price_range),
-}));
+const productSummary = productSummaryFields.pipe((summary) => withRepairedPriceHtml(summary));
 export type ProductSummary = typeof productSummary.infer;
 
 const productFields = productSummaryFields.merge({
@@ -62,10 +63,7 @@ const productFields = productSummaryFields.merge({
   }).array(),
 });
 
-const product = productFields.pipe((fields) => ({
-  ...fields,
-  price_html: repairZeroVariablePrice(fields.price_html, fields.prices.price_range),
-}));
+const product = productFields.pipe((fields) => withRepairedPriceHtml(fields));
 export type Product = typeof product.infer;
 
 const categoryDescription = type({ description: "string" });

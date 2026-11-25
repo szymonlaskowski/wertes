@@ -3,6 +3,8 @@ import { type QuantityDiscountTier, discountedAmount, findActiveTier } from "@/l
 
 export type QuantityDiscountOffer = { tiers: QuantityDiscountTier[]; countOf: string; priceHtml: string };
 
+type UnitPrice = NonNullable<ReturnType<typeof readCurrentPrice>>;
+
 const zloty = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" });
 
 export function QuantityDiscountTable({ offer, quantity }: { offer: QuantityDiscountOffer; quantity: number }) {
@@ -13,7 +15,10 @@ export function QuantityDiscountTable({ offer, quantity }: { offer: QuantityDisc
   const unitPrice = readCurrentPrice(offer.priceHtml);
   const hasUnitPrice = unitPrice !== null && unitPrice.gross > 0;
   const activeTier = findActiveTier(offer.tiers, quantity);
-  const activePercentOff = activeTier === null ? 0 : activeTier.percentOff;
+  let activePercentOff = 0;
+  if (activeTier !== null) {
+    activePercentOff = activeTier.percentOff;
+  }
 
   return (
     <section aria-labelledby="rabat-ilosciowy">
@@ -42,21 +47,16 @@ export function QuantityDiscountTable({ offer, quantity }: { offer: QuantityDisc
           </tr>
         </thead>
         <tbody>
-          {offer.tiers.map((tier, index) => {
-            const isActive = tier === activeTier;
-            return (
-              <tr key={tier.fromQuantity} aria-current={isActive ? "true" : undefined} className={isActive ? "bg-accent font-semibold" : undefined}>
-                <td>{rangeText(tier, offer.tiers.at(index + 1), offer.countOf)}</td>
-                <td className="text-right">−{tier.percentOff}%</td>
-                {hasUnitPrice && (
-                  <>
-                    <td className="text-right">{zloty.format(discountedAmount(unitPrice.net, tier.percentOff))}</td>
-                    <td className="text-right font-semibold">{zloty.format(discountedAmount(unitPrice.gross, tier.percentOff))}</td>
-                  </>
-                )}
-              </tr>
-            );
-          })}
+          {offer.tiers.map((tier, index) => (
+            <TierRow
+              key={tier.fromQuantity}
+              tier={tier}
+              nextTier={offer.tiers.at(index + 1)}
+              countOf={offer.countOf}
+              unitPrice={hasUnitPrice ? unitPrice : null}
+              isActive={tier === activeTier}
+            />
+          ))}
         </tbody>
       </table>
       {hasUnitPrice && (
@@ -67,6 +67,34 @@ export function QuantityDiscountTable({ offer, quantity }: { offer: QuantityDisc
         </p>
       )}
     </section>
+  );
+}
+
+type TierRowProps = {
+  tier: QuantityDiscountTier;
+  nextTier: QuantityDiscountTier | undefined;
+  countOf: string;
+  unitPrice: UnitPrice | null;
+  isActive: boolean;
+};
+
+function TierRow({ tier, nextTier, countOf, unitPrice, isActive }: TierRowProps) {
+  let rowClassName: string | undefined;
+  if (isActive) {
+    rowClassName = "bg-accent font-semibold";
+  }
+
+  return (
+    <tr aria-current={isActive} className={rowClassName}>
+      <td>{rangeText(tier, nextTier, countOf)}</td>
+      <td className="text-right">−{tier.percentOff}%</td>
+      {unitPrice !== null && (
+        <>
+          <td className="text-right">{zloty.format(discountedAmount(unitPrice.net, tier.percentOff))}</td>
+          <td className="text-right font-semibold">{zloty.format(discountedAmount(unitPrice.gross, tier.percentOff))}</td>
+        </>
+      )}
+    </tr>
   );
 }
 

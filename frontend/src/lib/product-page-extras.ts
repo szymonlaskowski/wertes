@@ -15,8 +15,7 @@ export type LinkedVariant = { url: string; image: string; name: string };
 const PARAMETERS_PARAGRAPH = /product-params__content">\s*<p>([\s\S]*?)<\/p>/;
 
 export function parsePackagingFacts(productPageHtml: string): PackagingFacts {
-  const paragraph = productPageHtml.match(PARAMETERS_PARAGRAPH);
-  const lines = paragraph ? paragraph[1].split(/<br\s*\/?>/).map((line) => decodeHtmlEntities(line.trim())) : [];
+  const lines = parameterLines(productPageHtml);
   return {
     ean: valueAfter(lines, "EAN "),
     priceAppliesTo: valueAfter(lines, "Cena dotyczy 1: "),
@@ -25,13 +24,28 @@ export function parsePackagingFacts(productPageHtml: string): PackagingFacts {
   };
 }
 
+function parameterLines(productPageHtml: string) {
+  const paragraph = productPageHtml.match(PARAMETERS_PARAGRAPH);
+  if (!paragraph) {
+    return [];
+  }
+  const lines: string[] = [];
+  for (const line of paragraph[1].split(/<br\s*\/?>/)) {
+    lines.push(decodeHtmlEntities(line.trim()));
+  }
+  return lines;
+}
+
 function valueAfter(lines: string[], label: string) {
   const line = lines.find((candidate) => candidate.startsWith(label));
   if (line === undefined) {
     return null;
   }
   const value = line.slice(label.length).trim();
-  return value === "" ? null : value;
+  if (value === "") {
+    return null;
+  }
+  return value;
 }
 
 function wholeNumber(decimal: string | null) {
@@ -56,14 +70,17 @@ export function parseVariantExtras(productPageHtml: string): VariantExtras[] {
   const variations = variationsJson.assert(JSON.parse(decodeHtmlEntities(attribute[1])));
   return variations.map((variation) => ({
     variationId: variation.variation_id,
-    ean: customFieldValue(variation.ean ?? ""),
-    nextDelivery: deliveryDate(customFieldValue(variation.next_delivery_date ?? "")),
+    ean: customFieldValue(variation.ean),
+    nextDelivery: deliveryDate(customFieldValue(variation.next_delivery_date)),
   }));
 }
 
 export function parseNextDelivery(productPageHtml: string) {
   const field = productPageHtml.match(/woocommerce_custom_field">Data następnej dostawy:[\s\S]*?<\/div>/);
-  return field ? deliveryDate(customFieldValue(field[0])) : null;
+  if (!field) {
+    return null;
+  }
+  return deliveryDate(customFieldValue(field[0]));
 }
 
 const COMPACT_DATE = /^(\d{4})(\d{2})(\d{2})$/;
@@ -80,21 +97,26 @@ function deliveryDate(storedDate: string | null) {
   return `${day}.${month}.${year}`;
 }
 
-function customFieldValue(fieldHtml: string) {
+function customFieldValue(fieldHtml: string | undefined) {
+  if (fieldHtml === undefined) {
+    return null;
+  }
   const value = fieldHtml.match(/<span>([^<]*)<\/span>/);
   if (!value) {
     return null;
   }
   const text = decodeHtmlEntities(value[1]).trim();
-  return text === "" ? null : text;
+  if (text === "") {
+    return null;
+  }
+  return text;
 }
 
 export function parseDocuments(productPageHtml: string): ProductDocument[] {
-  const sectionStart = productPageHtml.indexOf("product-download-files__title");
-  if (sectionStart === -1) {
+  const section = sectionStartingAt(productPageHtml, "product-download-files__title");
+  if (section === null) {
     return [];
   }
-  const section = productPageHtml.slice(sectionStart, productPageHtml.indexOf("</section>", sectionStart));
   const documents: ProductDocument[] = [];
   for (const [, url] of section.matchAll(/product-download-files__item-file[^>]*href="([^"]+)"/g)) {
     documents.push({ name: documentName(url), url });
@@ -103,40 +125,46 @@ export function parseDocuments(productPageHtml: string): ProductDocument[] {
 }
 
 function documentName(url: string) {
-  const fileName = decodeURIComponent(url.split("/").at(-1) ?? url);
+  const fileName = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
   const withoutExtension = fileName.replace(/\.[a-z0-9]+$/i, "");
   return withoutExtension.replaceAll(/[-_]+/g, " ");
 }
 
 export function parseResponsibleParties(productPageHtml: string): ResponsibleParty[] {
-  const sectionStart = productPageHtml.indexOf('id="gpsr"');
-  if (sectionStart === -1) {
+  const section = sectionStartingAt(productPageHtml, 'id="gpsr"');
+  if (section === null) {
     return [];
   }
-  const section = productPageHtml.slice(sectionStart, productPageHtml.indexOf("</section>", sectionStart));
   const parties: ResponsibleParty[] = [];
-  for (const block of section.split("<h3>").slice(1)) {
+  const partyBlocks = section.split("<h3>").slice(1);
+  for (const block of partyBlocks) {
     const role = decodeHtmlEntities(block.slice(0, block.indexOf("</h3>")).trim());
-    const rows = [...block.matchAll(/wertes-gpsr__row">([^<]*?):?\s*<strong>([^<]*)<\/strong>/g)].map(([, label, value]) => ({
-      label: decodeHtmlEntities(label.trim()),
-      value: decodeHtmlEntities(value.trim()),
-    }));
-    parties.push({ role, rows });
+    parties.push({ role, rows: responsiblePartyRows(block) });
   }
   return parties;
 }
 
+function responsiblePartyRows(partyBlock: string) {
+  const rows: ResponsibleParty["rows"] = [];
+  for (const [, label, value] of partyBlock.matchAll(/wertes-gpsr__row">([^<]*?):?\s*<strong>([^<]*)<\/strong>/g)) {
+    rows.push({ label: decodeHtmlEntities(label.trim()), value: decodeHtmlEntities(value.trim()) });
+  }
+  return rows;
+}
+
 export function parseSizeChartImage(productPageHtml: string) {
   const image = productPageHtml.match(/<img src="(https:\/\/assets\.rawpol\.com\/sizetables\/[^"]+)"/);
-  return image ? decodeHtmlEntities(image[1]) : null;
+  if (!image) {
+    return null;
+  }
+  return decodeHtmlEntities(image[1]);
 }
 
 export function parseLinkedVariants(productPageHtml: string): LinkedVariant[] {
-  const sectionStart = productPageHtml.indexOf("Zobacz inne warianty</h2>");
-  if (sectionStart === -1) {
+  const section = sectionStartingAt(productPageHtml, "Zobacz inne warianty</h2>");
+  if (section === null) {
     return [];
   }
-  const section = productPageHtml.slice(sectionStart, productPageHtml.indexOf("</section>", sectionStart));
   const variants: LinkedVariant[] = [];
   for (const [, url, image] of section.matchAll(/<a class="d-block" href="([^"]+)">[\s\S]*?<img[^>]*src="([^"]+)"/g)) {
     variants.push({ url, image, name: nameFromProductUrl(url) });
@@ -145,7 +173,20 @@ export function parseLinkedVariants(productPageHtml: string): LinkedVariant[] {
 }
 
 function nameFromProductUrl(url: string) {
-  const slug = new URL(url).pathname.split("/").filter(Boolean).at(-1) ?? "";
+  const pathSegments = new URL(url).pathname.split("/").filter((segment) => segment !== "");
+  const slug = pathSegments.at(-1);
+  if (slug === undefined) {
+    return "";
+  }
   const words = decodeURIComponent(slug).replaceAll("-", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function sectionStartingAt(productPageHtml: string, marker: string) {
+  const sectionStart = productPageHtml.indexOf(marker);
+  if (sectionStart === -1) {
+    return null;
+  }
+  const sectionEnd = productPageHtml.indexOf("</section>", sectionStart);
+  return productPageHtml.slice(sectionStart, sectionEnd);
 }

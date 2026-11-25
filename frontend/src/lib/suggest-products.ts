@@ -19,10 +19,14 @@ export async function suggestProducts(untrustedQuery: string) {
     searchProducts(query, undefined, NO_FILTERS, 1),
   ]);
 
-  const matchingProducts = exactSkuMatch === null ? products : [exactSkuMatch, ...products];
+  let matchingProducts = products;
+  let matchingTotal = total;
+  if (exactSkuMatch !== null) {
+    matchingProducts = [exactSkuMatch, ...products];
+    matchingTotal = total + 1;
+  }
   const suggestions = matchingProducts.slice(0, PRODUCT_SUGGESTIONS).map(productSuggestion);
-  const totalWithSkuMatch = exactSkuMatch === null ? total : total + 1;
-  return { query, total: totalWithSkuMatch, products: suggestions };
+  return { query, total: matchingTotal, products: suggestions };
 }
 
 function productSuggestion(product: ProductSummary) {

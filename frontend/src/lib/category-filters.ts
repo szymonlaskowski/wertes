@@ -1,5 +1,5 @@
 import { categoryPagePath } from "@/lib/catalog-paths";
-import type { AttributeFilter, AttributeTerm, AttributeTermCount, ProductSort } from "@/lib/store-api";
+import type { AttributeFilter, AttributeTerm, AttributeTermCount, ProductFilters, ProductSort } from "@/lib/store-api";
 import { compareSizes } from "@/lib/variations";
 
 const MAX_VALUES_PER_FILTER = 20;
@@ -32,7 +32,7 @@ const IN_STOCK_VALUE = "tak";
 export const PRICE_FROM_PARAM = "cena-od";
 export const PRICE_TO_PARAM = "cena-do";
 
-export type PriceRange = { fromZloty: number | null; toZloty: number | null };
+export type PriceRange = ProductFilters["price"];
 export type CategoryView = {
   selected: Record<FilterParam, string[]>;
   inStockOnly: boolean;
@@ -73,8 +73,10 @@ export function readCategoryViewFromQuery(query: string) {
     const earlierValues = searchParams[name];
     if (earlierValues === undefined) {
       searchParams[name] = value;
+    } else if (typeof earlierValues === "string") {
+      searchParams[name] = [earlierValues, value];
     } else {
-      searchParams[name] = [earlierValues, value].flat();
+      searchParams[name] = [...earlierValues, value];
     }
   }
   return readCategoryView(searchParams);

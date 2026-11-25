@@ -7,6 +7,7 @@ import {
   listCategories,
   listNewestInStock,
   listOnSaleInStock,
+  type ProductSummary,
 } from "@/lib/store-api";
 import { zones } from "./worker-departments";
 
@@ -30,12 +31,12 @@ export async function loadHomeData() {
     listNewestInStock(SHELF_PRODUCTS_WITH_SPARES),
     listOnSaleInStock(SHELF_PRODUCTS_WITH_SPARES),
   ]);
-  const shownAbove = new Set([...mostChosen, ...ownBrandProducts].map((product) => product.id));
-  const onSaleNotShownAbove = onSale.filter((product) => !shownAbove.has(product.id)).slice(0, SHELF_PRODUCTS);
-  for (const product of onSaleNotShownAbove) {
-    shownAbove.add(product.id);
+  const shownProductIds = new Set<number>();
+  for (const product of [...mostChosen, ...ownBrandProducts]) {
+    shownProductIds.add(product.id);
   }
-  const newArrivalsNotShownAbove = newArrivals.filter((product) => !shownAbove.has(product.id)).slice(0, SHELF_PRODUCTS);
+  const onSaleNotShownAbove = takeNotShownYet(onSale, shownProductIds);
+  const newArrivalsNotShownAbove = takeNotShownYet(newArrivals, shownProductIds);
 
   return {
     categories,
@@ -55,6 +56,21 @@ export async function loadHomeData() {
 }
 
 export type HomeData = Awaited<ReturnType<typeof loadHomeData>>;
+
+function takeNotShownYet(products: ProductSummary[], shownProductIds: Set<number>) {
+  const notShownYet: ProductSummary[] = [];
+  for (const product of products) {
+    const isFull = notShownYet.length === SHELF_PRODUCTS;
+    if (isFull) {
+      break;
+    }
+    if (!shownProductIds.has(product.id)) {
+      notShownYet.push(product);
+      shownProductIds.add(product.id);
+    }
+  }
+  return notShownYet;
+}
 
 async function listTopProductOfEach(departments: Category[]) {
   const topProducts = await Promise.all(departments.map((department) => listBestsellersInStock(department.id, 1)));

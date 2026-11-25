@@ -174,15 +174,25 @@ export function isOptionOffered(picker: VariantPicker, selection: Selection, cho
 
 function variantsOfferingOption(picker: VariantPicker, selection: Selection, choiceName: string, value: string) {
   const earlierChoices = choicesBefore(picker, choiceName);
-  return picker.variants.filter((variant) => {
-    if (variant.choiceValues[choiceName] !== value) {
+  const matchingVariants: PickerVariant[] = [];
+  for (const variant of picker.variants) {
+    const hasThisOption = variant.choiceValues[choiceName] === value;
+    if (hasThisOption && fitsEarlierChoices(variant, earlierChoices, selection)) {
+      matchingVariants.push(variant);
+    }
+  }
+  return matchingVariants;
+}
+
+function fitsEarlierChoices(variant: PickerVariant, earlierChoices: VariantChoice[], selection: Selection) {
+  for (const choice of earlierChoices) {
+    const selectedValue = selection[choice.name];
+    const isChosen = selectedValue !== undefined;
+    if (isChosen && selectedValue !== variant.choiceValues[choice.name]) {
       return false;
     }
-    return earlierChoices.every((choice) => {
-      const selectedValue = selection[choice.name];
-      return selectedValue === undefined || selectedValue === variant.choiceValues[choice.name];
-    });
-  });
+  }
+  return true;
 }
 
 export function selectOption(picker: VariantPicker, selection: Selection, choiceName: string, value: string) {

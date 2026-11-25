@@ -141,7 +141,7 @@ async function CategoryResults({ category, categories, ancestors, page, view }: 
             categoryId={category.id}
             firstPage={page}
             lastPage={lastPage}
-            pageUrls={pageUrlsAfter(page, lastPage, (pageNumber) => categoryViewUrl(categoryPath, view, pageNumber))}
+            pageUrls={pageUrlsAfter(categoryPath, view, page, lastPage)}
           >
             {products.map((product) => (
               <ProductTile key={product.id} product={product} />
@@ -195,10 +195,10 @@ function NoMatches({ categoryPath, view }: { categoryPath: string; view: Categor
   );
 }
 
-function pageUrlsAfter(page: number, lastPage: number, pageUrl: (pageNumber: number) => string) {
+function pageUrlsAfter(categoryPath: string, view: CategoryView, page: number, lastPage: number) {
   const urls: Record<number, string> = {};
   for (let pageNumber = page + 1; pageNumber <= lastPage; pageNumber += 1) {
-    urls[pageNumber] = pageUrl(pageNumber);
+    urls[pageNumber] = categoryViewUrl(categoryPath, view, pageNumber);
   }
   return urls;
 }

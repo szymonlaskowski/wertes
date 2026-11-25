@@ -1,7 +1,7 @@
 "use client";
 
 import { type } from "arktype";
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { loadMoreProducts } from "./load-more-products";
 
 type ContinuousProductListProps = {
@@ -90,6 +90,11 @@ export function ContinuousProductList({ categoryId, firstPage, lastPage, pageUrl
     return () => observer.disconnect();
   }, [lastLoadedPage]);
 
+  function loadNextPageInsteadOfNavigating(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    loadNextPage();
+  }
+
   function rememberPositionBeforeLeaving() {
     const position: SavedPosition = { lastLoadedPage, scrollY: window.scrollY };
     sessionStorage.setItem(positionKey(), JSON.stringify(position));
@@ -106,10 +111,7 @@ export function ContinuousProductList({ categoryId, firstPage, lastPage, pageUrl
           <a
             ref={loadMoreLinkRef}
             href={pageUrls[lastLoadedPage + 1]}
-            onClick={(event) => {
-              event.preventDefault();
-              loadNextPage();
-            }}
+            onClick={loadNextPageInsteadOfNavigating}
             className="font-semibold"
           >
             <span className="link-line">{isLoading ? "Wczytuję kolejne produkty…" : "Pokaż więcej"}</span>

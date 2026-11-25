@@ -125,10 +125,7 @@ function FilledCart({ cart, suggestions, cartUrl }: { cart: Cart } & CartDrawerP
 }
 
 function MightBeUseful({ cart, suggestions, cartUrl }: { cart: Cart } & CartDrawerProps) {
-  const { closeCart } = useCart();
-  const productPathsInCart = new Set(cart.items.map((item) => new URL(item.permalink).pathname));
-  const productsNotInCart = suggestions.filter((product) => !productPathsInCart.has(new URL(product.permalink).pathname));
-  const shownProducts = productsNotInCart.slice(0, SHOWN_SUGGESTIONS);
+  const shownProducts = suggestionsNotInCart(cart, suggestions);
   if (shownProducts.length === 0) {
     return null;
   }
@@ -140,19 +137,41 @@ function MightBeUseful({ cart, suggestions, cartUrl }: { cart: Cart } & CartDraw
       </h3>
       <ul className="mt-1">
         {shownProducts.map((product) => (
-          <li key={product.id} className="flex items-center gap-2 py-1">
-            <SuggestionThumbnail product={product} />
-            <div className="min-w-0 flex-1">
-              <Link href={toLocalPath(product.permalink)} onClick={closeCart} className="line-clamp-2 text-small font-semibold">
-                <span className="link-line">{product.name}</span>
-              </Link>
-              <div className={`text-small ${priceClassName}`} dangerouslySetInnerHTML={{ __html: product.price_html }} />
-            </div>
-            <SuggestionAction product={product} cartUrl={cartUrl} />
-          </li>
+          <SuggestionRow key={product.id} product={product} cartUrl={cartUrl} />
         ))}
       </ul>
     </section>
+  );
+}
+
+function suggestionsNotInCart(cart: Cart, suggestions: ProductSummary[]) {
+  const productPathsInCart = new Set<string>();
+  for (const item of cart.items) {
+    productPathsInCart.add(new URL(item.permalink).pathname);
+  }
+  const productsNotInCart: ProductSummary[] = [];
+  for (const product of suggestions) {
+    const isInCart = productPathsInCart.has(new URL(product.permalink).pathname);
+    if (!isInCart) {
+      productsNotInCart.push(product);
+    }
+  }
+  return productsNotInCart.slice(0, SHOWN_SUGGESTIONS);
+}
+
+function SuggestionRow({ product, cartUrl }: { product: ProductSummary; cartUrl: string }) {
+  const { closeCart } = useCart();
+  return (
+    <li className="flex items-center gap-2 py-1">
+      <SuggestionThumbnail product={product} />
+      <div className="min-w-0 flex-1">
+        <Link href={toLocalPath(product.permalink)} onClick={closeCart} className="line-clamp-2 text-small font-semibold">
+          <span className="link-line">{product.name}</span>
+        </Link>
+        <div className={`text-small ${priceClassName}`} dangerouslySetInnerHTML={{ __html: product.price_html }} />
+      </div>
+      <SuggestionAction product={product} cartUrl={cartUrl} />
+    </li>
   );
 }
 

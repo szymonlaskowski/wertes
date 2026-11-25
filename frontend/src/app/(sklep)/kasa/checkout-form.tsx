@@ -7,7 +7,7 @@ import { useCart } from "@/components/cart/cart-provider";
 import { Field, inputClassName, inputOnSurfaceClassName } from "@/components/field";
 import { SignInForm } from "@/app/(sklep)/konto/account-view";
 import { type Account, readAccount } from "@/lib/account";
-import { type Cart, formatGrosze, type ShippingRate } from "@/lib/cart";
+import { type Cart, type CartItem, formatGrosze, type ShippingRate } from "@/lib/cart";
 import { company } from "@/lib/company";
 import {
   DELIVERY_COUNTRIES,
@@ -296,11 +296,18 @@ const BILLING_FIELD_PREFIX = "";
 const DELIVERY_FIELD_PREFIX = "delivery_";
 
 function searchableAddress(fieldset: HTMLFieldSetElement, prefix: string) {
-  const field = (name: string) => {
-    const input = fieldset.elements.namedItem(`${prefix}${name}`);
-    return input instanceof HTMLInputElement ? input.value : "";
-  };
-  return `${field("street")}, ${field("postcode")} ${field("city")}`;
+  const street = inputValue(fieldset, `${prefix}street`);
+  const postcode = inputValue(fieldset, `${prefix}postcode`);
+  const city = inputValue(fieldset, `${prefix}city`);
+  return `${street}, ${postcode} ${city}`;
+}
+
+function inputValue(fieldset: HTMLFieldSetElement, name: string) {
+  const input = fieldset.elements.namedItem(name);
+  if (input instanceof HTMLInputElement) {
+    return input.value;
+  }
+  return "";
 }
 
 type DeliveryAddressSectionProps = {
@@ -488,17 +495,7 @@ function OrderSummary({ cart }: { cart: Cart }) {
     <>
       <ul aria-label="Zamawiane produkty" className="grid gap-1 text-small">
         {cart.items.map((item) => (
-          <li key={item.key} className="flex justify-between gap-2">
-            <span>
-              <span className="font-semibold">{item.name}</span>
-              {item.variation.length > 0 && (
-                <span className="block text-mute">
-                  {item.variation.map((attribute) => `${attribute.attribute}: ${attribute.value}`).join(", ")}
-                </span>
-              )}
-            </span>
-            <span className="shrink-0 tabular-nums">× {item.quantity}</span>
-          </li>
+          <OrderedItem key={item.key} item={item} />
         ))}
       </ul>
       <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 tabular-nums">
@@ -570,6 +567,24 @@ function CouponForm({ appliedCodes }: { appliedCodes: string[] }) {
   );
 }
 
+function OrderedItem({ item }: { item: CartItem }) {
+  const variantLabels: string[] = [];
+  for (const attribute of item.variation) {
+    variantLabels.push(`${attribute.attribute}: ${attribute.value}`);
+  }
+  const hasVariant = variantLabels.length > 0;
+
+  return (
+    <li className="flex justify-between gap-2">
+      <span>
+        <span className="font-semibold">{item.name}</span>
+        {hasVariant && <span className="block text-mute">{variantLabels.join(", ")}</span>}
+      </span>
+      <span className="shrink-0 tabular-nums">× {item.quantity}</span>
+    </li>
+  );
+}
+
 function orderFromForm(
   form: FormData,
   isDeliveringElsewhere: boolean,
@@ -586,11 +601,15 @@ function orderFromForm(
     city: text(`${prefix}city`),
     country: text(`${prefix}country`),
   });
+  let deliverTo: PostalAddress | null = null;
+  if (isDeliveringElsewhere) {
+    deliverTo = addressWithPrefix(DELIVERY_FIELD_PREFIX);
+  }
   return {
     email: text("email"),
     phone: text("phone"),
     billing: addressWithPrefix(BILLING_FIELD_PREFIX),
-    deliverTo: isDeliveringElsewhere ? addressWithPrefix(DELIVERY_FIELD_PREFIX) : null,
+    deliverTo,
     taxId: text("tax_id"),
     customerNote: text("customer_note"),
     paymentMethod,

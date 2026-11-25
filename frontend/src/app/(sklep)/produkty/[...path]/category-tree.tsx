@@ -23,17 +23,15 @@ function AncestorBranch({ remainingAncestors, category, categories }: AncestorBr
   }
 
   const isParentOfCurrent = deeperAncestors.length === 0;
+  let nestedLevel = <AncestorBranch remainingAncestors={deeperAncestors} category={category} categories={categories} />;
+  if (isParentOfCurrent) {
+    nestedLevel = <CurrentLevel category={category} categories={categories} siblingsFrom={ancestor} />;
+  }
   return (
     <ul>
       <li>
         <TreeLink category={ancestor} />
-        <div className="pl-1">
-          {isParentOfCurrent ? (
-            <CurrentLevel category={category} categories={categories} siblingsFrom={ancestor} />
-          ) : (
-            <AncestorBranch remainingAncestors={deeperAncestors} category={category} categories={categories} />
-          )}
-        </div>
+        <div className="pl-1">{nestedLevel}</div>
       </li>
     </ul>
   );
@@ -42,29 +40,43 @@ function AncestorBranch({ remainingAncestors, category, categories }: AncestorBr
 type CurrentLevelProps = { category: Category; categories: Category[]; siblingsFrom?: Category };
 
 function CurrentLevel({ category, categories, siblingsFrom }: CurrentLevelProps) {
-  const siblings = siblingsFrom === undefined ? [category] : visibleShelves(childrenOf(categories, siblingsFrom));
-  const children = visibleShelves(childrenOf(categories, category));
+  let siblings = [category];
+  if (siblingsFrom !== undefined) {
+    siblings = visibleShelves(childrenOf(categories, siblingsFrom));
+  }
 
   return (
     <ul>
       {siblings.map((sibling) => {
         const isCurrent = sibling.id === category.id;
-        return (
-          <li key={sibling.id}>
-            <TreeLink category={sibling} isCurrent={isCurrent} />
-            {isCurrent && children.length > 0 && (
-              <ul className="pl-1">
-                {children.map((child) => (
-                  <li key={child.id}>
-                    <TreeLink category={child} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        );
+        if (!isCurrent) {
+          return (
+            <li key={sibling.id}>
+              <TreeLink category={sibling} />
+            </li>
+          );
+        }
+        return <CurrentCategoryItem key={sibling.id} category={category} categories={categories} />;
       })}
     </ul>
+  );
+}
+
+function CurrentCategoryItem({ category, categories }: { category: Category; categories: Category[] }) {
+  const children = visibleShelves(childrenOf(categories, category));
+  return (
+    <li>
+      <TreeLink category={category} isCurrent />
+      {children.length > 0 && (
+        <ul className="pl-1">
+          {children.map((child) => (
+            <li key={child.id}>
+              <TreeLink category={child} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
 

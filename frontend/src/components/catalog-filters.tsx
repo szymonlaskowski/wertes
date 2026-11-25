@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Button } from "@/components/button";
 import { CheckSquare, SizeSquareFace } from "@/components/filter-mark";
 import { FilterSheet } from "@/components/filter-sheet";
@@ -22,6 +23,8 @@ import {
 const VISIBLE_FACET_ROWS = 8;
 const VISIBLE_SIZES = 12;
 const FACETS_OPEN_BY_DEFAULT = 3;
+
+const BASE_FOR_RELATIVE_URLS = "https://wertes.pl";
 
 const filterLinkProps = { scroll: false, prefetch: false } as const;
 
@@ -57,7 +60,10 @@ export function FilterPanel({ viewUrl, view, facets }: FilterPanelProps) {
 
 export function MobileFilters({ viewUrl, view, facets, total }: FilterPanelProps & { total: number }) {
   const selectedCount = selectedFilterChips(viewUrl, view, facets).length;
-  const clearHref = hasSelectedFilters(view) ? viewUrl(withoutFilters(view)) : null;
+  let clearHref: string | null = null;
+  if (hasSelectedFilters(view)) {
+    clearHref = viewUrl(withoutFilters(view));
+  }
   return (
     <FilterSheet selectedCount={selectedCount} resultLabel={productCountLabel(total)} clearHref={clearHref}>
       <FilterPanel viewUrl={viewUrl} view={view} facets={facets} />
@@ -68,7 +74,7 @@ export function MobileFilters({ viewUrl, view, facets, total }: FilterPanelProps
 type FacetProps = { filter: CategoryFilter; rows: FacetRow[]; viewUrl: ViewUrl; view: CategoryView };
 
 function Facet({ filter, rows, viewUrl, view, isOpenByDefault }: FacetProps & { isOpenByDefault: boolean }) {
-  const isSizeFacet = filter.param === "rozmiar";
+  const isSizeFacet = isSizeFilter(filter);
   const visibleCount = isSizeFacet ? VISIBLE_SIZES : VISIBLE_FACET_ROWS;
   const { visible, hidden } = splitFacetRows(filter, rows, visibleCount);
   const selectedSlugs = view.selected[filter.param];
@@ -78,15 +84,10 @@ function Facet({ filter, rows, viewUrl, view, isOpenByDefault }: FacetProps & { 
 
   return (
     <details open={isOpenByDefault || hasSelection} className="group/facet">
-      <summary className="mb-1 flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
-        <h2>
-          {filter.title}
-          {hasSelection && <span className="text-mute"> ({selectedSlugs.length})</span>}
-        </h2>
-        <span aria-hidden="true" className="transition-transform group-open/facet:rotate-180 motion-reduce:transition-none">
-          ▾
-        </span>
-      </summary>
+      <FacetSummary>
+        {filter.title}
+        {hasSelection && <span className="text-mute"> ({selectedSlugs.length})</span>}
+      </FacetSummary>
       <FacetRows filter={filter} rows={visible} viewUrl={viewUrl} view={view} />
       {hidden.length > 0 && (
         <details open={selectedRowIsHidden} className="mt-1">
@@ -126,49 +127,54 @@ function CheckRows({ filter, rows, viewUrl, view }: FacetProps) {
 }
 
 function PriceRangeFilter({ viewUrl, view }: { viewUrl: ViewUrl; view: CategoryView }) {
-  const urlWithoutPrice = new URL(viewUrl(withoutPriceRange(view)), "https://wertes.pl");
+  const urlWithoutPrice = new URL(viewUrl(withoutPriceRange(view)), BASE_FOR_RELATIVE_URLS);
 
   return (
     <details open={hasPriceRange(view)} className="group/facet">
-      <summary className="mb-1 flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
-        <h2>Cena brutto</h2>
-        <span aria-hidden="true" className="transition-transform group-open/facet:rotate-180 motion-reduce:transition-none">
-          ▾
-        </span>
-      </summary>
+      <FacetSummary>Cena brutto</FacetSummary>
       <form action={urlWithoutPrice.pathname} method="get" className="flex items-end gap-1">
         {[...urlWithoutPrice.searchParams].map(([name, value]) => (
           <input key={`${name}-${value}`} type="hidden" name={name} value={value} />
         ))}
-        <label className="grid flex-1 text-small">
-          od, zł
-          <input
-            name={PRICE_FROM_PARAM}
-            type="number"
-            min={1}
-            step={1}
-            inputMode="numeric"
-            defaultValue={view.price.fromZloty ?? undefined}
-            className="h-5 w-full bg-surface px-1 text-body tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
-          />
-        </label>
-        <label className="grid flex-1 text-small">
-          do, zł
-          <input
-            name={PRICE_TO_PARAM}
-            type="number"
-            min={1}
-            step={1}
-            inputMode="numeric"
-            defaultValue={view.price.toZloty ?? undefined}
-            className="h-5 w-full bg-surface px-1 text-body tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
-          />
-        </label>
+        <PriceInput label="od, zł" name={PRICE_FROM_PARAM} zloty={view.price.fromZloty} />
+        <PriceInput label="do, zł" name={PRICE_TO_PARAM} zloty={view.price.toZloty} />
         <Button variant="secondary" type="submit">
           Pokaż
         </Button>
       </form>
     </details>
+  );
+}
+
+function FacetSummary({ children }: { children: ReactNode }) {
+  return (
+    <summary className="mb-1 flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+      <h2>{children}</h2>
+      <span aria-hidden="true" className="transition-transform group-open/facet:rotate-180 motion-reduce:transition-none">
+        ▾
+      </span>
+    </summary>
+  );
+}
+
+function PriceInput({ label, name, zloty }: { label: string; name: string; zloty: number | null }) {
+  let defaultValue: number | undefined;
+  if (zloty !== null) {
+    defaultValue = zloty;
+  }
+  return (
+    <label className="grid flex-1 text-small">
+      {label}
+      <input
+        name={name}
+        type="number"
+        min={1}
+        step={1}
+        inputMode="numeric"
+        defaultValue={defaultValue}
+        className="h-5 w-full bg-surface px-1 text-body tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+      />
+    </label>
   );
 }
 
@@ -251,7 +257,7 @@ export function SelectedFilters({ viewUrl, view, facets }: SelectedFiltersProps)
   );
 }
 
-function selectedFilterChips(viewUrl: ViewUrl, view: CategoryView, facets: SelectedFiltersProps["facets"]) {
+function selectedFilterChips(viewUrl: ViewUrl, view: CategoryView, facets: FacetGroup[]) {
   const chips: { key: string; label: string; href: string }[] = [];
   if (view.inStockOnly) {
     chips.push({
@@ -269,17 +275,31 @@ function selectedFilterChips(viewUrl: ViewUrl, view: CategoryView, facets: Selec
   }
   for (const { filter, rows } of facets) {
     for (const slug of view.selected[filter.param]) {
-      const matchingRow = rows.find((row) => row.slug === slug);
-      const name = matchingRow ? matchingRow.name : slug;
       const viewWithoutValue = withToggledValue(view, filter.param, slug);
       chips.push({
         key: `${filter.param}-${slug}`,
-        label: filter.param === "rozmiar" ? `Rozmiar ${name}` : name,
+        label: chipLabel(filter, rows, slug),
         href: viewUrl(viewWithoutValue),
       });
     }
   }
   return chips;
+}
+
+function chipLabel(filter: CategoryFilter, rows: FacetRow[], slug: string) {
+  const matchingRow = rows.find((row) => row.slug === slug);
+  let name = slug;
+  if (matchingRow) {
+    name = matchingRow.name;
+  }
+  if (isSizeFilter(filter)) {
+    return `Rozmiar ${name}`;
+  }
+  return name;
+}
+
+function isSizeFilter(filter: CategoryFilter) {
+  return filter.param === "rozmiar";
 }
 
 function priceRangeLabel(view: CategoryView) {
