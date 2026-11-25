@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
-import { CartDrawer } from "@/components/cart/cart-drawer";
+import { CartDrawerWithSuggestions } from "@/components/cart/cart-drawer-with-suggestions";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { HelpWidget } from "@/components/help-widget";
 import { SiteFooter } from "@/components/site-footer";
@@ -70,7 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
           {children}
           <SiteFooter />
-          <CartDrawer />
+          <CartDrawerWithSuggestions />
         </CartProvider>
         <HelpWidget />
       </body>

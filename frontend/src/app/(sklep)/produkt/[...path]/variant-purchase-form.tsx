@@ -1,17 +1,19 @@
 "use client";
 
 import Image from "next/image";
-import { useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { inputClassName } from "@/components/field";
 import { StockDot } from "@/components/stock-dot";
+import type { QuantityDiscountTier } from "@/lib/quantity-discounts";
 import {
   type PickerVariant,
   type Selection,
   type VariantChoice,
   type VariantPicker,
   findSelectedVariant,
-  initialSelection,
-  isOptionAvailable,
+  isOptionInStock,
+  isOptionOffered,
+  selectionFromLink,
   selectOption,
 } from "@/lib/variations";
 import { AddToCartForm } from "@/components/cart/add-to-cart-form";
@@ -20,7 +22,9 @@ import { useGalleryFocus } from "./gallery-focus";
 import { ProductPrice } from "./product-price";
 
 const chipClassName =
-  "flex h-6 min-w-6 cursor-pointer items-center justify-center bg-surface px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink mouse:peer-enabled:peer-not-checked:hover:bg-accent peer-disabled:cursor-not-allowed peer-disabled:bg-paper peer-disabled:text-mute motion-reduce:transition-none";
+  "flex h-6 min-w-6 cursor-pointer items-center justify-center bg-surface px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink mouse:peer-enabled:peer-not-checked:hover:bg-accent peer-disabled:cursor-not-allowed peer-disabled:bg-paper peer-disabled:text-mute peer-disabled:line-through motion-reduce:transition-none";
+
+const outOfStockChipClassName = "bg-paper text-mute outline-1 -outline-offset-1 outline-mute";
 
 const swatchClassName =
   "relative block size-8 cursor-pointer bg-surface transition-[scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] motion-reduce:transition-none outline-2 outline-offset-0 outline-transparent peer-checked:outline-ink peer-focus-visible:outline-ink mouse:peer-enabled:hover:outline-ink peer-disabled:cursor-not-allowed peer-disabled:bg-paper";
@@ -32,19 +36,38 @@ type VariantPurchaseFormProps = {
   productPriceHtml: string;
   picker: VariantPicker;
   cartUrl: string;
-  sizeChartUrl: string;
+  sizeChart: ReactNode;
+  quantityDiscountTiers: QuantityDiscountTier[];
   unit: SaleUnit;
 };
 
-export function VariantPurchaseForm({ productId, productPriceHtml, picker, cartUrl, sizeChartUrl, unit }: VariantPurchaseFormProps) {
-  const [selection, setSelection] = useState(() => initialSelection(picker));
+export function VariantPurchaseForm({
+  productId,
+  productPriceHtml,
+  picker,
+  cartUrl,
+  sizeChart,
+  quantityDiscountTiers,
+  unit,
+}: VariantPurchaseFormProps) {
+  const linkQuery = useSyncExternalStore(subscribeToNothing, readLinkQuery, () => "");
+  const [customerSelection, setCustomerSelection] = useState<Selection | null>(null);
+  const selection = customerSelection ?? selectionFromLink(picker, new URLSearchParams(linkQuery));
   const selectedVariant = findSelectedVariant(picker, selection);
   const priceHtml = selectedVariant ? selectedVariant.priceHtml : productPriceHtml;
+  const isSelectedVariantOutOfStock = selectedVariant !== undefined && !selectedVariant.inStock;
   const { focusImage } = useGalleryFocus();
   const isPhone = useSyncExternalStore(subscribeToPhoneWidth, readIsPhone, () => false);
 
+  const linkedVariantImage = customerSelection === null ? selectedVariant?.image : undefined;
+  useEffect(() => {
+    if (linkedVariantImage !== undefined) {
+      focusImage(linkedVariantImage);
+    }
+  }, [linkedVariantImage, focusImage]);
+
   function choose(choice: VariantChoice, value: string) {
-    setSelection(selectOption(picker, selection, choice.name, value));
+    setCustomerSelection(selectOption(picker, selection, choice.name, value));
     const chosenOption = choice.options.find((option) => option.value === value);
     if (choice.showsImages && chosenOption?.image) {
       focusImage(chosenOption.image);
@@ -52,7 +75,14 @@ export function VariantPurchaseForm({ productId, productPriceHtml, picker, cartU
   }
 
   return (
-    <AddToCartForm cartUrl={cartUrl} className="flex flex-col gap-3" quantityUnit={unit.countOf} submitLabel="Dodaj do koszyka">
+    <AddToCartForm
+      cartUrl={cartUrl}
+      className="flex flex-col gap-3"
+      quantityUnit={unit.countOf}
+      submitLabel="Dodaj do koszyka"
+      quantityDiscounts={{ tiers: quantityDiscountTiers, countOf: unit.countOf, priceHtml }}
+      blockedReason={isSelectedVariantOutOfStock ? "Ten wariant jest chwilowo niedostępny." : undefined}
+    >
       <ProductPrice priceHtml={priceHtml} unit={unit} />
       <SelectedVariantStock picker={picker} selection={selection} variant={selectedVariant} />
       <input type="hidden" name="add-to-cart" value={productId} />
@@ -64,9 +94,7 @@ export function VariantPurchaseForm({ productId, productPriceHtml, picker, cartU
           <ChoiceFieldset key={choice.name} picker={picker} choice={choice} selection={selection} onChoose={choose} />
         ))
       )}
-      <a href={sizeChartUrl} className="-mt-2 self-start text-small link-line">
-        Tabele rozmiarów
-      </a>
+      {sizeChart}
     </AddToCartForm>
   );
 }
@@ -98,15 +126,38 @@ function SelectedVariantStock({
   }
 
   const variantName = picker.choices.map((choice) => optionLabel(choice, variant.choiceValues[choice.name])).join(", ");
-  const stockText = variant.inStock ? "na stanie, wysyłka w 48 h" : "brak w magazynie";
   return (
-    <p aria-live="polite" className="flex items-center gap-1 text-small">
-      <StockDot inStock={variant.inStock} />
-      <span>
-        <b className="font-semibold">{variantName}</b>, kod {variant.sku}: {stockText}
+    <div aria-live="polite" className="flex items-start gap-1 text-small">
+      <span className="mt-0.75">
+        <StockDot level={variantStockLevel(variant)} />
       </span>
-    </p>
+      <p>
+        <b className="font-semibold">{variantName}</b>: {variantStockText(variant)}
+        <br />
+        <span className="text-mute">
+          Kod {variant.sku}
+          {variant.ean !== null && <>, EAN {variant.ean}</>}
+        </span>
+      </p>
+    </div>
   );
+}
+
+function variantStockLevel(variant: PickerVariant) {
+  if (!variant.inStock) {
+    return "out";
+  }
+  return variant.lowStock ? "low" : "available";
+}
+
+function variantStockText(variant: PickerVariant) {
+  if (variant.inStock) {
+    return variant.lowStock ? "mało sztuk na stanie, wysyłka w 48 h" : "na stanie, wysyłka w 48 h";
+  }
+  if (variant.nextDelivery !== null) {
+    return `brak w magazynie, przewidywana dostawa ${variant.nextDelivery}`;
+  }
+  return "brak w magazynie";
 }
 
 function ChoiceFieldset({
@@ -121,8 +172,8 @@ function ChoiceFieldset({
   onChoose: (choice: VariantChoice, value: string) => void;
 }) {
   const selectedValue = selection[choice.name];
-  const hasUnavailableOption = choice.options.some(
-    (option) => !isOptionAvailable(picker, selection, choice.name, option.value),
+  const hasOutOfStockOption = choice.options.some(
+    (option) => !isOptionInStock(picker, selection, choice.name, option.value),
   );
 
   return (
@@ -133,7 +184,8 @@ function ChoiceFieldset({
       </legend>
       <div className="flex flex-wrap gap-1">
         {choice.options.map((option) => {
-          const isAvailable = isOptionAvailable(picker, selection, choice.name, option.value);
+          const isOffered = isOptionOffered(picker, selection, choice.name, option.value);
+          const isInStock = isOptionInStock(picker, selection, choice.name, option.value);
           return (
             <label key={option.value}>
               <input
@@ -141,7 +193,7 @@ function ChoiceFieldset({
                 name={choice.formField}
                 value={option.value}
                 checked={option.value === selectedValue}
-                disabled={!isAvailable}
+                disabled={!isOffered}
                 required
                 onChange={() => onChoose(choice, option.value)}
                 className="peer sr-only"
@@ -152,14 +204,16 @@ function ChoiceFieldset({
                   <span className="sr-only">{option.label}</span>
                 </span>
               ) : (
-                <span className={chipClassName}>{option.label}</span>
+                <span className={isInStock ? chipClassName : `${chipClassName} ${outOfStockChipClassName}`}>{option.label}</span>
               )}
-              {!isAvailable && <span className="sr-only">, brak w magazynie</span>}
+              {!isInStock && <span className="sr-only">, brak w magazynie</span>}
             </label>
           );
         })}
       </div>
-      {hasUnavailableOption && <p className="mt-1 text-small text-mute">Opcje bez tła są chwilowo niedostępne.</p>}
+      {hasOutOfStockOption && (
+        <p className="mt-1 text-small text-mute">Wyszarzone opcje są chwilowo niedostępne, wybierz, żeby zobaczyć szczegóły.</p>
+      )}
     </fieldset>
   );
 }
@@ -189,10 +243,11 @@ function ChoiceSelects({
               Wybierz
             </option>
             {choice.options.map((option) => {
-              const isAvailable = isOptionAvailable(picker, selection, choice.name, option.value);
+              const isOffered = isOptionOffered(picker, selection, choice.name, option.value);
+              const isInStock = isOptionInStock(picker, selection, choice.name, option.value);
               return (
-                <option key={option.value} value={option.value} disabled={!isAvailable}>
-                  {isAvailable ? option.label : `${option.label} (brak)`}
+                <option key={option.value} value={option.value} disabled={!isOffered}>
+                  {isInStock ? option.label : `${option.label} (brak)`}
                 </option>
               );
             })}
@@ -211,6 +266,14 @@ function subscribeToPhoneWidth(onWidthChange: () => void) {
 
 function readIsPhone() {
   return window.matchMedia(PHONE_WIDTH_QUERY).matches;
+}
+
+function subscribeToNothing() {
+  return () => {};
+}
+
+function readLinkQuery() {
+  return window.location.search;
 }
 
 function optionLabel(choice: VariantChoice, value: string) {

@@ -8,6 +8,9 @@ const TERM_SLUG = /^[a-z0-9-]{1,80}$/;
 export const CATEGORY_FILTERS = [
   { param: "producent", taxonomy: "pa_marka", title: "Producenci" },
   { param: "rozmiar", taxonomy: "pa_rozmiar", title: "Rozmiar" },
+  { param: "kolor", taxonomy: "pa_kolor", title: "Kolor" },
+  { param: "plec", taxonomy: "pa_plec", title: "Płeć" },
+  { param: "przeznaczenie", taxonomy: "pa_przeznaczenie", title: "Przeznaczenie" },
   { param: "norma", taxonomy: "pa_normy", title: "Normy" },
 ] as const;
 
@@ -26,8 +29,25 @@ export const DEFAULT_SORT = SORT_OPTIONS[0];
 
 const IN_STOCK_PARAM = "dostepne";
 const IN_STOCK_VALUE = "tak";
+export const PRICE_FROM_PARAM = "cena-od";
+export const PRICE_TO_PARAM = "cena-do";
 
-export type CategoryView = { selected: Record<FilterParam, string[]>; inStockOnly: boolean; sort: SortOption };
+export type PriceRange = { fromZloty: number | null; toZloty: number | null };
+export type CategoryView = {
+  selected: Record<FilterParam, string[]>;
+  inStockOnly: boolean;
+  price: PriceRange;
+  sort: SortOption;
+};
+
+const NO_SELECTED_VALUES: Record<FilterParam, string[]> = {
+  producent: [],
+  rozmiar: [],
+  kolor: [],
+  plec: [],
+  przeznaczenie: [],
+  norma: [],
+};
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -36,11 +56,40 @@ export function readCategoryView(searchParams: SearchParams): CategoryView {
     selected: {
       producent: readSlugs(searchParams.producent),
       rozmiar: readSlugs(searchParams.rozmiar),
+      kolor: readSlugs(searchParams.kolor),
+      plec: readSlugs(searchParams.plec),
+      przeznaczenie: readSlugs(searchParams.przeznaczenie),
       norma: readSlugs(searchParams.norma),
     },
     inStockOnly: searchParams[IN_STOCK_PARAM] === IN_STOCK_VALUE,
+    price: { fromZloty: readZloty(searchParams[PRICE_FROM_PARAM]), toZloty: readZloty(searchParams[PRICE_TO_PARAM]) },
     sort: readSort(searchParams.sortuj),
   };
+}
+
+export function readCategoryViewFromQuery(query: string) {
+  const searchParams: SearchParams = {};
+  for (const [name, value] of new URLSearchParams(query)) {
+    const earlierValues = searchParams[name];
+    if (earlierValues === undefined) {
+      searchParams[name] = value;
+    } else {
+      searchParams[name] = [earlierValues, value].flat();
+    }
+  }
+  return readCategoryView(searchParams);
+}
+
+function readZloty(value: string | string[] | undefined) {
+  if (typeof value !== "string" || value === "") {
+    return null;
+  }
+  const zloty = Number(value);
+  const isWholePositiveAmount = Number.isInteger(zloty) && zloty > 0;
+  if (!isWholePositiveAmount) {
+    return null;
+  }
+  return zloty;
 }
 
 function readSlugs(value: string | string[] | undefined) {
@@ -68,11 +117,29 @@ export function toAttributeFilters(view: CategoryView) {
   return filters;
 }
 
+export function toProductFilters(view: CategoryView) {
+  return { attributes: toAttributeFilters(view), inStockOnly: view.inStockOnly, price: view.price };
+}
+
+export function hasPriceRange(view: CategoryView) {
+  return view.price.fromZloty !== null || view.price.toZloty !== null;
+}
+
 export function hasSelectedFilters(view: CategoryView) {
-  return view.inStockOnly || toAttributeFilters(view).length > 0;
+  return view.inStockOnly || hasPriceRange(view) || toAttributeFilters(view).length > 0;
 }
 
 export function categoryViewUrl(categoryPath: string, view: CategoryView, page: number) {
+  const params = viewParams(view);
+  const path = categoryPagePath(categoryPath, page);
+  const query = params.toString();
+  if (query === "") {
+    return path;
+  }
+  return `${path}?${query}`;
+}
+
+export function viewParams(view: CategoryView) {
   const params = new URLSearchParams();
   for (const filter of CATEGORY_FILTERS) {
     for (const slug of view.selected[filter.param]) {
@@ -82,16 +149,16 @@ export function categoryViewUrl(categoryPath: string, view: CategoryView, page: 
   if (view.inStockOnly) {
     params.set(IN_STOCK_PARAM, IN_STOCK_VALUE);
   }
+  if (view.price.fromZloty !== null) {
+    params.set(PRICE_FROM_PARAM, String(view.price.fromZloty));
+  }
+  if (view.price.toZloty !== null) {
+    params.set(PRICE_TO_PARAM, String(view.price.toZloty));
+  }
   if (view.sort !== DEFAULT_SORT) {
     params.set("sortuj", view.sort.param);
   }
-
-  const path = categoryPagePath(categoryPath, page);
-  const query = params.toString();
-  if (query === "") {
-    return path;
-  }
-  return `${path}?${query}`;
+  return params;
 }
 
 export function withToggledValue(view: CategoryView, param: FilterParam, slug: string): CategoryView {
@@ -108,8 +175,12 @@ export function withSort(view: CategoryView, sort: SortOption): CategoryView {
   return { ...view, sort };
 }
 
+export function withoutPriceRange(view: CategoryView): CategoryView {
+  return { ...view, price: { fromZloty: null, toZloty: null } };
+}
+
 export function withoutFilters(view: CategoryView): CategoryView {
-  return { ...view, selected: { producent: [], rozmiar: [], norma: [] }, inStockOnly: false };
+  return { ...withoutPriceRange(view), selected: NO_SELECTED_VALUES, inStockOnly: false };
 }
 
 export type FacetRow = { slug: string; name: string; count: number };

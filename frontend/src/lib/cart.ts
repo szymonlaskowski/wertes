@@ -101,6 +101,10 @@ export function selectShippingRate(token: string, packageId: number, rateId: str
   return requestCart("/select-shipping-rate/", token, "POST", { package_id: packageId, rate_id: rateId });
 }
 
+export function selectShippingCountry(token: string, country: string) {
+  return requestCart("/update-customer/", token, "POST", { shipping_address: { country } });
+}
+
 export function applyCoupon(token: string, code: string) {
   return requestCart("/apply-coupon/", token, "POST", { code });
 }

@@ -3,6 +3,7 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { cartLineFromForm } from "@/lib/cart";
+import { type QuantityDiscountOffer, QuantityDiscountTable } from "./quantity-discount-table";
 import { useCart } from "./cart-provider";
 
 type AddToCartFormProps = {
@@ -10,13 +11,25 @@ type AddToCartFormProps = {
   className: string;
   quantityUnit: string | null;
   submitLabel: ReactNode;
+  quantityDiscounts?: QuantityDiscountOffer;
+  blockedReason?: string;
   children: ReactNode;
 };
 
-export function AddToCartForm({ cartUrl, className, quantityUnit, submitLabel, children }: AddToCartFormProps) {
+export function AddToCartForm({
+  cartUrl,
+  className,
+  quantityUnit,
+  submitLabel,
+  quantityDiscounts,
+  blockedReason,
+  children,
+}: AddToCartFormProps) {
   const { addLine } = useCart();
   const [isAdding, setIsAdding] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const isBlocked = blockedReason !== undefined;
 
   async function addWithoutLeavingThePage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,14 +46,22 @@ export function AddToCartForm({ cartUrl, className, quantityUnit, submitLabel, c
   return (
     <form action={cartUrl} method="get" onSubmit={addWithoutLeavingThePage} className={className}>
       {children}
+      {quantityDiscounts && <QuantityDiscountTable offer={quantityDiscounts} quantity={quantity} />}
       {quantityUnit === null ? (
         <>
           <input type="hidden" name="quantity" value={1} />
-          <SubmitButton isAdding={isAdding} submitLabel={submitLabel} />
+          <SubmitButton isAdding={isAdding} isBlocked={isBlocked} submitLabel={submitLabel} />
         </>
       ) : (
-        <QuantityAndSubmit unit={quantityUnit} isAdding={isAdding} submitLabel={submitLabel} />
+        <QuantityAndSubmit
+          unit={quantityUnit}
+          onQuantityChange={setQuantity}
+          isAdding={isAdding}
+          isBlocked={isBlocked}
+          submitLabel={submitLabel}
+        />
       )}
+      {isBlocked && <p className="text-small font-semibold">{blockedReason}</p>}
       {errorMessage !== null && (
         <p role="alert" className="text-small font-semibold">
           {errorMessage}
@@ -53,8 +74,23 @@ export function AddToCartForm({ cartUrl, className, quantityUnit, submitLabel, c
 const stepButtonClassName =
   "flex h-6 w-5 items-center justify-center bg-surface text-body font-semibold transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-accent active:scale-[0.92] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink motion-reduce:transition-none";
 
-function QuantityAndSubmit({ unit, isAdding, submitLabel }: { unit: string; isAdding: boolean; submitLabel: ReactNode }) {
+type QuantityAndSubmitProps = {
+  unit: string;
+  onQuantityChange: (quantity: number) => void;
+  isAdding: boolean;
+  isBlocked: boolean;
+  submitLabel: ReactNode;
+};
+
+function QuantityAndSubmit({ unit, onQuantityChange, isAdding, isBlocked, submitLabel }: QuantityAndSubmitProps) {
   const quantityRef = useRef<HTMLInputElement>(null);
+
+  function reportQuantity(quantityInput: HTMLInputElement) {
+    const typedQuantity = quantityInput.valueAsNumber;
+    if (Number.isInteger(typedQuantity) && typedQuantity >= 1) {
+      onQuantityChange(typedQuantity);
+    }
+  }
 
   function stepQuantity(direction: "up" | "down") {
     const quantityInput = quantityRef.current;
@@ -66,10 +102,11 @@ function QuantityAndSubmit({ unit, isAdding, submitLabel }: { unit: string; isAd
     } else {
       quantityInput.stepDown();
     }
+    reportQuantity(quantityInput);
   }
 
   return (
-    <div className="z-10 bg-paper max-md:sticky max-md:bottom-0 max-md:-mx-2 max-md:px-2 max-md:py-1.5">
+    <div data-sticky-purchase-bar className="z-10 bg-paper max-md:sticky max-md:bottom-0 max-md:-mx-2 max-md:px-2 max-md:py-1.5">
       <label htmlFor="ilosc" className="font-semibold">
         Ilość ({unit})
       </label>
@@ -88,21 +125,22 @@ function QuantityAndSubmit({ unit, isAdding, submitLabel }: { unit: string; isAd
             step={1}
             inputMode="numeric"
             required
+            onChange={(event) => reportQuantity(event.currentTarget)}
             className="h-6 w-7 [appearance:textfield] bg-surface text-center tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink [&::-webkit-inner-spin-button]:appearance-none"
           />
           <button type="button" aria-label="Zwiększ ilość" onClick={() => stepQuantity("up")} className={stepButtonClassName}>
             +
           </button>
         </div>
-        <SubmitButton isAdding={isAdding} submitLabel={submitLabel} />
+        <SubmitButton isAdding={isAdding} isBlocked={isBlocked} submitLabel={submitLabel} />
       </div>
     </div>
   );
 }
 
-function SubmitButton({ isAdding, submitLabel }: { isAdding: boolean; submitLabel: ReactNode }) {
+function SubmitButton({ isAdding, isBlocked, submitLabel }: { isAdding: boolean; isBlocked: boolean; submitLabel: ReactNode }) {
   return (
-    <Button variant="primary" type="submit" disabled={isAdding}>
+    <Button variant="primary" type="submit" disabled={isAdding || isBlocked}>
       {isAdding ? "Dodaję…" : submitLabel}
     </Button>
   );

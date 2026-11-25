@@ -10,6 +10,10 @@ export const company = {
   email: "biuro@wertes.pl",
   emailHref: "mailto:biuro@wertes.pl",
   openingHours: "Poniedziałek – piątek, 8:00 – 16:00",
+  socialProfiles: [
+    { name: "Facebook", url: "https://www.facebook.com/sklepwertes" },
+    { name: "Instagram", url: "https://www.instagram.com/wertes.pl" },
+  ],
   freeShippingFrom: `${FREE_SHIPPING_FROM_ZLOTY} zł`,
   freeShippingFromGrossGrosze: FREE_SHIPPING_FROM_ZLOTY * 100,
   bulkDiscounts: [

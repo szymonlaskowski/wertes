@@ -49,7 +49,7 @@ export function AccountView() {
   return <AccountDashboard account={account} onAccountChange={setAccount} onSignedOut={() => setAccount(null)} />;
 }
 
-function SignInForm({ onSignedIn }: { onSignedIn: (account: Account) => void }) {
+export function SignInForm({ onSignedIn }: { onSignedIn: (account: Account) => void }) {
   const { isSending, errorMessage, submit } = useAccountForm(onSignedIn);
 
   function signInWith(fields: FormData) {

@@ -24,6 +24,7 @@ add_filter( 'woocommerce_get_checkout_order_received_url', 'wertes_frontend_orde
 add_filter( 'woocommerce_get_endpoint_url', 'wertes_frontend_password_reset_url', 10, 2 );
 add_action( 'woocommerce_store_api_checkout_order_processed', 'wertes_assign_order_to_signed_in_customer' );
 add_action( 'rest_api_init', 'wertes_register_account_routes' );
+add_action( 'rest_api_init', 'wertes_register_ean_route' );
 add_filter( 'woocommerce_get_children', 'wertes_list_sold_out_variations_to_frontend', 10, 3 );
 
 function wertes_frontend_order_confirmation_url( $url, $order ) {
@@ -83,6 +84,44 @@ function wertes_register_account_routes() {
 			)
 		);
 	}
+}
+
+function wertes_register_ean_route() {
+	register_rest_route(
+		'wertes/v1',
+		'/ean/(?P<ean>\d{8,14})',
+		array(
+			'methods'             => 'GET',
+			'callback'            => 'wertes_find_sku_by_ean',
+			'permission_callback' => '__return_true',
+		)
+	);
+}
+
+function wertes_find_sku_by_ean( WP_REST_Request $request ) {
+	$product_ids = get_posts(
+		array(
+			'post_type'      => array( 'product', 'product_variation' ),
+			'post_status'    => 'publish',
+			'meta_key'       => 'ean',
+			'meta_value'     => $request->get_param( 'ean' ),
+			'fields'         => 'ids',
+			'posts_per_page' => 1,
+			'no_found_rows'  => true,
+		)
+	);
+	if ( empty( $product_ids ) ) {
+		return wertes_unknown_ean_error();
+	}
+	$sku = wc_get_product( $product_ids[0] )->get_sku();
+	if ( '' === $sku ) {
+		return wertes_unknown_ean_error();
+	}
+	return new WP_REST_Response( array( 'sku' => $sku ) );
+}
+
+function wertes_unknown_ean_error() {
+	return new WP_Error( 'wertes_unknown_ean', 'Nie ma produktu z tym kodem EAN.', array( 'status' => 404 ) );
 }
 
 function wertes_show_account() {

@@ -1,11 +1,12 @@
 "use server";
 
 import { type } from "arktype";
-import { toLocalPath } from "@/lib/catalog-paths";
+import { toLocalPathWithVariant } from "@/lib/catalog-paths";
 import { MAX_QUERY_LENGTH, MIN_SUGGESTION_QUERY_LENGTH } from "@/lib/search-suggestions";
-import { searchProducts } from "@/lib/store-api";
+import { findProductBySku, type ProductSummary, searchProducts } from "@/lib/store-api";
 
 const PRODUCT_SUGGESTIONS = 5;
+const NO_FILTERS = { attributes: [], inStockOnly: false, price: { fromZloty: null, toZloty: null } };
 
 const suggestionQuery = type("string")
   .pipe((text) => text.trim())
@@ -13,15 +14,24 @@ const suggestionQuery = type("string")
 
 export async function suggestProducts(untrustedQuery: string) {
   const query = suggestionQuery.assert(untrustedQuery);
-  const { products, total } = await searchProducts(query, undefined, 1);
+  const [exactSkuMatch, { products, total }] = await Promise.all([
+    findProductBySku(query),
+    searchProducts(query, undefined, NO_FILTERS, 1),
+  ]);
 
-  const suggestions = products.slice(0, PRODUCT_SUGGESTIONS).map((product) => ({
+  const matchingProducts = exactSkuMatch === null ? products : [exactSkuMatch, ...products];
+  const suggestions = matchingProducts.slice(0, PRODUCT_SUGGESTIONS).map(productSuggestion);
+  const totalWithSkuMatch = exactSkuMatch === null ? total : total + 1;
+  return { query, total: totalWithSkuMatch, products: suggestions };
+}
+
+function productSuggestion(product: ProductSummary) {
+  return {
     id: product.id,
     name: product.name,
     sku: product.sku,
     priceHtml: product.price_html,
     image: product.images.at(0),
-    path: toLocalPath(product.permalink),
-  }));
-  return { query, total, products: suggestions };
+    path: toLocalPathWithVariant(product.permalink),
+  };
 }

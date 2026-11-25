@@ -2,18 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { type MouseEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { Button } from "@/components/button";
 import { toLocalPath } from "@/lib/catalog-paths";
 import { type Cart, type CartItem, formatGrosze, priceReductionPercent } from "@/lib/cart";
 import { CHECKOUT_PATH } from "@/lib/checkout";
+import { priceClassName } from "@/components/price";
 import { company } from "@/lib/company";
+import type { ProductSummary } from "@/lib/store-api";
 import { useCart } from "./cart-provider";
+import { QuickAddButton } from "./quick-add-button";
+
+const SHOWN_SUGGESTIONS = 3;
 
 const drawerClassName =
   "m-0 ml-auto h-dvh max-h-none w-full max-w-60 bg-paper p-0 text-ink translate-x-full transition-[translate,overlay,display] transition-discrete duration-(--duration-drawer) ease-(--ease-out) open:translate-x-0 starting:open:translate-x-full backdrop:bg-ink/0 backdrop:transition-[background-color,overlay,display] backdrop:transition-discrete backdrop:duration-(--duration-drawer) open:backdrop:bg-ink/60 starting:open:backdrop:bg-ink/0 motion-reduce:transition-none motion-reduce:backdrop:transition-none";
 
-export function CartDrawer() {
+type CartDrawerProps = { suggestions: ProductSummary[]; cartUrl: string };
+
+export function CartDrawer({ suggestions, cartUrl }: CartDrawerProps) {
   const { cart, isOpen, closeCart } = useCart();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -48,7 +55,11 @@ export function CartDrawer() {
             <span className="link-line">Zamknij</span>
           </button>
         </header>
-        {cart !== null && cart.items.length > 0 ? <FilledCart cart={cart} /> : <EmptyCart />}
+        {cart !== null && cart.items.length > 0 ? (
+          <FilledCart cart={cart} suggestions={suggestions} cartUrl={cartUrl} />
+        ) : (
+          <EmptyCart />
+        )}
       </div>
     </dialog>
   );
@@ -69,7 +80,7 @@ function EmptyCart() {
   );
 }
 
-function FilledCart({ cart }: { cart: Cart }) {
+function FilledCart({ cart, suggestions, cartUrl }: { cart: Cart } & CartDrawerProps) {
   const { errorMessage, closeCart } = useCart();
   const netGrosze = Number(cart.totals.total_items);
   const grossGrosze = netGrosze + Number(cart.totals.total_items_tax);
@@ -77,13 +88,16 @@ function FilledCart({ cart }: { cart: Cart }) {
   return (
     <>
       <FreeShippingProgress grossGrosze={grossGrosze} />
-      <ul aria-label="Produkty w koszyku" className="flex-1 overflow-y-auto px-3 py-2">
-        {cart.items.map((item) => (
-          <li key={item.key}>
-            <CartLineItem item={item} />
-          </li>
-        ))}
-      </ul>
+      <div className="flex-1 overflow-y-auto px-3 py-2">
+        <ul aria-label="Produkty w koszyku">
+          {cart.items.map((item) => (
+            <li key={item.key}>
+              <CartLineItem item={item} />
+            </li>
+          ))}
+        </ul>
+        <MightBeUseful cart={cart} suggestions={suggestions} cartUrl={cartUrl} />
+      </div>
       <footer className="bg-surface px-3 pt-2 pb-3">
         {errorMessage !== null && (
           <p role="alert" className="mb-2 text-small font-semibold">
@@ -93,8 +107,8 @@ function FilledCart({ cart }: { cart: Cart }) {
         <dl className="flex items-baseline justify-between gap-2">
           <dt className="font-semibold">Razem</dt>
           <dd className="text-right tabular-nums">
-            <span className="block text-title">{formatGrosze(netGrosze)}</span>
-            <span className="text-small text-mute">netto, {formatGrosze(grossGrosze)} brutto</span>
+            <span className="block text-figure">{formatGrosze(grossGrosze)} brutto</span>
+            <span className="text-small text-mute">{formatGrosze(netGrosze)} netto</span>
           </dd>
         </dl>
         <Link
@@ -107,6 +121,60 @@ function FilledCart({ cart }: { cart: Cart }) {
         <p className="mt-1 text-center text-small text-mute">Dostawę, płatność i fakturę wybierzesz w kasie.</p>
       </footer>
     </>
+  );
+}
+
+function MightBeUseful({ cart, suggestions, cartUrl }: { cart: Cart } & CartDrawerProps) {
+  const { closeCart } = useCart();
+  const productPathsInCart = new Set(cart.items.map((item) => new URL(item.permalink).pathname));
+  const productsNotInCart = suggestions.filter((product) => !productPathsInCart.has(new URL(product.permalink).pathname));
+  const shownProducts = productsNotInCart.slice(0, SHOWN_SUGGESTIONS);
+  if (shownProducts.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="moze-ci-sie-przydac" className="mt-3 border-t-2 border-surface pt-2">
+      <h3 id="moze-ci-sie-przydac" className="font-semibold">
+        Może Ci się przydać
+      </h3>
+      <ul className="mt-1">
+        {shownProducts.map((product) => (
+          <li key={product.id} className="flex items-center gap-2 py-1">
+            <SuggestionThumbnail product={product} />
+            <div className="min-w-0 flex-1">
+              <Link href={toLocalPath(product.permalink)} onClick={closeCart} className="line-clamp-2 text-small font-semibold">
+                <span className="link-line">{product.name}</span>
+              </Link>
+              <div className={`text-small ${priceClassName}`} dangerouslySetInnerHTML={{ __html: product.price_html }} />
+            </div>
+            <SuggestionAction product={product} cartUrl={cartUrl} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function SuggestionThumbnail({ product }: { product: ProductSummary }) {
+  const image = product.images.at(0);
+  return (
+    <div className="relative size-8 shrink-0 bg-surface">
+      {image && <Image src={image.src} alt="" fill sizes="64px" className="object-contain p-0.5 mix-blend-multiply" />}
+    </div>
+  );
+}
+
+function SuggestionAction({ product, cartUrl }: { product: ProductSummary; cartUrl: string }) {
+  const { closeCart } = useCart();
+  if (product.type === "simple") {
+    return <QuickAddButton productId={product.id} productName={product.name} cartUrl={cartUrl} />;
+  }
+
+  return (
+    <Link href={toLocalPath(product.permalink)} onClick={closeCart} className="shrink-0 text-small font-semibold">
+      <span className="link-line">Wybierz wariant</span>
+    </Link>
   );
 }
 
@@ -141,6 +209,7 @@ function CartLineItem({ item }: { item: CartItem }) {
   const { closeCart } = useCart();
   const thumbnail = item.images.at(0);
   const lineNetGrosze = Number(item.totals.line_subtotal);
+  const lineGrossGrosze = lineNetGrosze + Number(item.totals.line_subtotal_tax);
   const reductionPercent = priceReductionPercent(item);
   const variantText = item.variation.map((attribute) => `${attribute.attribute} ${attribute.value}`).join(", ");
 
@@ -159,13 +228,54 @@ function CartLineItem({ item }: { item: CartItem }) {
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           <QuantityStepper item={item} />
           <p className="ml-auto shrink-0 text-right tabular-nums">
-            <span className="block font-semibold">{formatGrosze(lineNetGrosze)}</span>
-            <span className="text-small text-mute">netto</span>
+            <span className="block font-semibold">{formatGrosze(lineGrossGrosze)} brutto</span>
+            <span className="block text-small text-mute">{formatGrosze(lineNetGrosze)} netto</span>
             {reductionPercent > 0 && <span className="block text-small">taniej o {reductionPercent}%</span>}
           </p>
         </div>
       </div>
     </article>
+  );
+}
+
+function QuantityInput({ item }: { item: CartItem }) {
+  const { isUpdating, changeQuantity } = useCart();
+
+  function commitTypedQuantity(input: HTMLInputElement) {
+    const typedQuantity = input.valueAsNumber;
+    const isWithinLimits =
+      Number.isInteger(typedQuantity) &&
+      typedQuantity >= item.quantity_limits.minimum &&
+      typedQuantity <= item.quantity_limits.maximum;
+    if (!isWithinLimits) {
+      input.value = String(item.quantity);
+      return;
+    }
+    if (typedQuantity !== item.quantity) {
+      changeQuantity(item.key, typedQuantity);
+    }
+  }
+
+  function commitOnEnter(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      commitTypedQuantity(event.currentTarget);
+    }
+  }
+
+  return (
+    <input
+      type="number"
+      aria-label={`Ilość: ${item.name}`}
+      defaultValue={item.quantity}
+      min={item.quantity_limits.minimum}
+      max={item.quantity_limits.maximum}
+      step={1}
+      inputMode="numeric"
+      disabled={isUpdating}
+      onBlur={(event) => commitTypedQuantity(event.currentTarget)}
+      onKeyDown={commitOnEnter}
+      className="h-4 w-6 [appearance:textfield] bg-surface text-center tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink disabled:text-mute [&::-webkit-inner-spin-button]:appearance-none"
+    />
   );
 }
 
@@ -188,10 +298,7 @@ function QuantityStepper({ item }: { item: CartItem }) {
       >
         −
       </button>
-      <span className="min-w-3 text-center tabular-nums">
-        <span className="sr-only">Ilość </span>
-        {item.quantity}
-      </span>
+      <QuantityInput key={item.quantity} item={item} />
       <button
         type="button"
         aria-label={`Więcej: ${item.name}`}

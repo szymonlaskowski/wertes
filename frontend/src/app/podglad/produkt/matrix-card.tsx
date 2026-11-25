@@ -186,7 +186,7 @@ function SizeList({
               </th>
               <td className="py-0.5">
                 <span className="flex items-center gap-1">
-                  <StockDot inStock={variant.inStock} />
+                  <StockDot level={variant.inStock ? "available" : "out"} />
                   <span aria-hidden="true" className="hidden md:inline">
                     {variant.inStock ? "Na stanie" : "Brak"}
                   </span>

@@ -15,3 +15,17 @@ export function parseQuantityDiscountTiers(productPageHtml: string) {
   }
   return tiers;
 }
+
+export function findActiveTier(tiers: QuantityDiscountTier[], quantity: number) {
+  let activeTier: QuantityDiscountTier | null = null;
+  for (const tier of tiers) {
+    if (quantity >= tier.fromQuantity) {
+      activeTier = tier;
+    }
+  }
+  return activeTier;
+}
+
+export function discountedAmount(amount: number, percentOff: number) {
+  return Math.round(amount * (100 - percentOff)) / 100;
+}

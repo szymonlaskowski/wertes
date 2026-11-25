@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { Button } from "@/components/button";
-import type { ParcelPoint } from "@/lib/checkout";
+import { type ParcelPoint, POLAND } from "@/lib/checkout";
 
 declare global {
   interface Window {
@@ -37,7 +37,6 @@ type BPWidgetOptions = {
 const MAP_SCRIPT_URL = "https://map.alsendo.com/v8.7/main.js";
 const MAP_STYLESHEET_URL = "https://map.alsendo.com/v8.7/main.css";
 const MAP_ZOOM = 12;
-const POLAND = "PL";
 
 type ParcelPointPickerProps = {
   operator: string;

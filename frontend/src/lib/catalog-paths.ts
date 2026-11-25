@@ -34,3 +34,7 @@ export function categoryPagePath(categoryPath: string, page: number) {
   }
   return `${categoryPath}${PAGE_MARKER}/${page}/`;
 }
+
+export function toLocalPathWithVariant(permalink: string) {
+  return `${toLocalPath(permalink)}${new URL(permalink).search}`;
+}

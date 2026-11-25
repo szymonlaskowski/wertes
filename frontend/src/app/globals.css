@@ -455,3 +455,9 @@ body {
 .grecaptcha-badge {
   visibility: hidden;
 }
+
+@media (width < 48rem) {
+  body:has([data-sticky-purchase-bar]) :is(#chat-widget-container, [data-cookie-consent]) {
+    bottom: calc(var(--spacing) * 14) !important;
+  }
+}

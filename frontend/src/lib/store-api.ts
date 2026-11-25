@@ -1,9 +1,10 @@
 import { type } from "arktype";
 import { cacheLife } from "next/cache";
 import { decodeHtmlEntities } from "./html-entities";
+import { repairZeroVariablePrice } from "./price-html";
 
 const PRODUCTS_PER_PAGE = 24;
-const PRODUCT_SUMMARY_FIELDS = "id,name,slug,permalink,type,sku,price_html,is_in_stock,images";
+const PRODUCT_SUMMARY_FIELDS = "id,name,slug,permalink,type,sku,price_html,prices,is_in_stock,low_stock_remaining,images";
 
 const textWithEntities = type("string").pipe(decodeHtmlEntities);
 
@@ -18,7 +19,9 @@ const listedCategory = type({
 });
 export type Category = typeof listedCategory.infer & { count: number };
 
-const productSummary = type({
+const priceRange = type({ min_amount: "string", max_amount: "string" }).or("null");
+
+const productSummaryFields = type({
   id: "number",
   name: textWithEntities,
   slug: "string",
@@ -26,14 +29,26 @@ const productSummary = type({
   type: "string",
   sku: "string",
   price_html: "string",
+  prices: { price_range: priceRange },
   is_in_stock: "boolean",
+  low_stock_remaining: "number | null",
   images: image.array(),
 });
+
+const productSummary = productSummaryFields.pipe((summary) => ({
+  ...summary,
+  price_html: repairZeroVariablePrice(summary.price_html, summary.prices.price_range),
+}));
 export type ProductSummary = typeof productSummary.infer;
 
-const product = productSummary.merge({
+const productFields = productSummaryFields.merge({
   description: "string",
-  prices: { price: "string", currency_code: "string", currency_minor_unit: "number" },
+  prices: {
+    price: "string",
+    price_range: priceRange,
+    currency_code: "string",
+    currency_minor_unit: "number",
+  },
   categories: type({ id: "number" }).array(),
   attributes: type({
     name: textWithEntities,
@@ -46,6 +61,11 @@ const product = productSummary.merge({
     attributes: type({ name: textWithEntities, value: "string | null" }).array(),
   }).array(),
 });
+
+const product = productFields.pipe((fields) => ({
+  ...fields,
+  price_html: repairZeroVariablePrice(fields.price_html, fields.prices.price_range),
+}));
 export type Product = typeof product.infer;
 
 const categoryDescription = type({ description: "string" });
@@ -88,14 +108,35 @@ async function countVisibleProductsPerCategory() {
 
 export type ProductSort = { orderby: "popularity" | "date" | "price"; order: "asc" | "desc" };
 export type AttributeFilter = { taxonomy: string; slugs: string[] };
+export type ProductFilters = {
+  attributes: AttributeFilter[];
+  inStockOnly: boolean;
+  price: { fromZloty: number | null; toZloty: number | null };
+};
 
-export async function listProductsInCategory(
-  categoryId: number,
-  filters: AttributeFilter[],
-  inStockOnly: boolean,
-  sort: ProductSort,
-  page: number,
-) {
+const GROSZE_PER_ZLOTY = 100;
+
+function appendProductFilters(params: URLSearchParams, filters: ProductFilters) {
+  filters.attributes.forEach((filter, index) => {
+    params.append(`attributes[${index}][attribute]`, filter.taxonomy);
+    params.append(`attributes[${index}][operator]`, "in");
+    for (const slug of filter.slugs) {
+      params.append(`attributes[${index}][slug][]`, slug);
+    }
+  });
+  params.set("attribute_relation", "and");
+  if (filters.price.fromZloty !== null) {
+    params.set("min_price", String(filters.price.fromZloty * GROSZE_PER_ZLOTY));
+  }
+  if (filters.price.toZloty !== null) {
+    params.set("max_price", String(filters.price.toZloty * GROSZE_PER_ZLOTY));
+  }
+  if (filters.inStockOnly) {
+    params.set("stock_status", "instock");
+  }
+}
+
+export async function listProductsInCategory(categoryId: number, filters: ProductFilters, sort: ProductSort, page: number) {
   "use cache: remote";
   cacheLife("default");
 
@@ -107,17 +148,7 @@ export async function listProductsInCategory(
     per_page: String(PRODUCTS_PER_PAGE),
     _fields: PRODUCT_SUMMARY_FIELDS,
   });
-  filters.forEach((filter, index) => {
-    params.append(`attributes[${index}][attribute]`, filter.taxonomy);
-    params.append(`attributes[${index}][operator]`, "in");
-    for (const slug of filter.slugs) {
-      params.append(`attributes[${index}][slug][]`, slug);
-    }
-  });
-  params.set("attribute_relation", "and");
-  if (inStockOnly) {
-    params.set("stock_status", "instock");
-  }
+  appendProductFilters(params, filters);
 
   const response = await getFromStoreApi(`/products?${params}`);
   const products = productSummary.array().assert(await response.json());
@@ -134,7 +165,17 @@ export async function countAttributeTermsInCategory(categoryId: number, taxonomi
   "use cache: remote";
   cacheLife("default");
 
-  const params = new URLSearchParams({ category: String(categoryId) });
+  return countAttributeTerms(new URLSearchParams({ category: String(categoryId) }), taxonomies);
+}
+
+export async function countAttributeTermsInSearch(query: string, taxonomies: string[]) {
+  "use cache: remote";
+  cacheLife("default");
+
+  return countAttributeTerms(new URLSearchParams({ search: query }), taxonomies);
+}
+
+async function countAttributeTerms(params: URLSearchParams, taxonomies: string[]) {
   taxonomies.forEach((taxonomy, index) => {
     params.append(`calculate_attribute_counts[${index}][taxonomy]`, taxonomy);
     params.append(`calculate_attribute_counts[${index}][query_type]`, "or");
@@ -191,15 +232,85 @@ export async function listBestsellersInStock(categoryId: number, count: number) 
   return productSummary.array().assert(await response.json());
 }
 
-export async function searchProducts(query: string, categoryId: number | undefined, page: number) {
+export async function listNewestInStock(count: number) {
+  "use cache";
+  cacheLife("default");
+
+  const response = await getFromStoreApi(
+    `/products?orderby=date&order=desc&stock_status=instock&per_page=${count}&_fields=${PRODUCT_SUMMARY_FIELDS}`,
+  );
+  return productSummary.array().assert(await response.json());
+}
+
+export async function listOnSaleInStock(count: number) {
+  "use cache";
+  cacheLife("default");
+
+  const response = await getFromStoreApi(
+    `/products?on_sale=true&orderby=popularity&stock_status=instock&per_page=${count}&_fields=${PRODUCT_SUMMARY_FIELDS}`,
+  );
+  return productSummary.array().assert(await response.json());
+}
+
+export async function findProductBySku(sku: string) {
   "use cache: remote";
   cacheLife("default");
 
-  let path = `/products?search=${encodeURIComponent(query)}&page=${page}&per_page=${PRODUCTS_PER_PAGE}&_fields=${PRODUCT_SUMMARY_FIELDS}`;
-  if (categoryId !== undefined) {
-    path += `&category=${categoryId}`;
+  const params = new URLSearchParams({ sku, _fields: PRODUCT_SUMMARY_FIELDS });
+  for (const stockStatus of ["instock", "outofstock", "onbackorder"]) {
+    params.append("stock_status[]", stockStatus);
   }
-  const response = await getFromStoreApi(path);
+  const response = await getFromStoreApi(`/products?${params}`);
+  const matches = productSummary.array().assert(await response.json());
+  const exactMatch = matches.at(0);
+  if (exactMatch === undefined) {
+    return null;
+  }
+  return exactMatch;
+}
+
+const EAN_PATTERN = /^\d{8,14}$/;
+const eanMatch = type({ sku: "string" });
+
+export async function findProductByEan(ean: string) {
+  "use cache: remote";
+  cacheLife("default");
+
+  const looksLikeEan = EAN_PATTERN.test(ean);
+  if (!looksLikeEan) {
+    return null;
+  }
+  const response = await getFromWordpress(`/wp-json/wertes/v1/ean/${ean}`);
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`EAN lookup ${ean} responded with ${response.status}`);
+  }
+  const { sku } = eanMatch.assert(await response.json());
+  return findProductBySku(sku);
+}
+
+export async function searchProducts(
+  query: string,
+  categoryId: number | undefined,
+  filters: ProductFilters,
+  page: number,
+) {
+  "use cache: remote";
+  cacheLife("default");
+
+  const params = new URLSearchParams({
+    search: query,
+    page: String(page),
+    per_page: String(PRODUCTS_PER_PAGE),
+    _fields: PRODUCT_SUMMARY_FIELDS,
+  });
+  if (categoryId !== undefined) {
+    params.set("category", String(categoryId));
+  }
+  appendProductFilters(params, filters);
+  const response = await getFromStoreApi(`/products?${params}`);
   const products = productSummary.array().assert(await response.json());
   const total = Number(response.headers.get("X-WP-Total"));
   return { products, total, perPage: PRODUCTS_PER_PAGE };
@@ -274,6 +385,7 @@ const variationDetails = type({
   sku: "string",
   price_html: "string",
   is_in_stock: "boolean",
+  low_stock_remaining: "number | null",
   images: image.array(),
 });
 export type VariationDetails = typeof variationDetails.infer;
@@ -282,7 +394,7 @@ export async function listVariationDetails(productId: number) {
   "use cache: remote";
   cacheLife("default");
 
-  const fields = "id,sku,price_html,is_in_stock,images";
+  const fields = "id,sku,price_html,is_in_stock,low_stock_remaining,images";
   const details: VariationDetails[] = [];
   for (let page = 1; ; page++) {
     const response = await getFromStoreApi(

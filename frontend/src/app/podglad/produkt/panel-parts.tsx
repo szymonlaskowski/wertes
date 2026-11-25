@@ -88,7 +88,7 @@ export function SelectionStock({ variant, missingChoice }: { variant: PreviewVar
   if (variant.inStock) {
     return (
       <p className="flex items-center gap-1 text-small">
-        <StockDot inStock />
+        <StockDot level="available" />
         <span>
           <b className="font-semibold">{variantName}</b> na stanie, wysyłka w 48 h
         </span>
@@ -98,7 +98,7 @@ export function SelectionStock({ variant, missingChoice }: { variant: PreviewVar
 
   return (
     <p className="flex flex-wrap items-center gap-x-1 text-small">
-      <StockDot inStock={false} />
+      <StockDot level="out" />
       <span>
         <b className="font-semibold">{variantName}</b> brak w magazynie, zapytaj o termin:
       </span>

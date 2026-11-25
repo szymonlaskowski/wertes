@@ -1,21 +1,35 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Bestsellers } from "@/components/bestsellers";
 import { Button } from "@/components/button";
 import { QuickAddButton } from "@/components/cart/quick-add-button";
 import { PageTitle } from "@/components/page-title";
+import { type FacetGroup, FilterPanel, MobileFilters, SelectedFilters, type ViewUrl } from "@/components/catalog-filters";
 import { Pager } from "@/components/pager";
 import { priceClassName } from "@/components/price";
-import { StockDot } from "@/components/stock-dot";
+import { StockDot, stockLevelOf } from "@/components/stock-dot";
 import { type CountedCategory, formatCount, productCountLabel, splitSearchCounts } from "@/lib/catalog";
-import { toLocalPath } from "@/lib/catalog-paths";
+import { toLocalPath, toLocalPathWithVariant } from "@/lib/catalog-paths";
+import {
+  CATEGORY_FILTERS,
+  type CategoryView,
+  facetRows,
+  readCategoryView,
+  toProductFilters,
+  viewParams,
+  withoutFilters,
+} from "@/lib/category-filters";
 import { MAX_QUERY_LENGTH } from "@/lib/search-suggestions";
 import {
   type Category,
+  countAttributeTermsInSearch,
   countSearchResultsByCategory,
+  findProductByEan,
+  findProductBySku,
+  listAttributeTerms,
   listCategories,
   type ProductSummary,
   searchProducts,
@@ -27,7 +41,7 @@ const VISIBLE_FACET_ROWS = 10;
 
 export const metadata: Metadata = { title: "Szukaj" };
 
-type SearchState = { query: string; category: Category | undefined };
+type SearchState = { query: string; category: Category | undefined; view: CategoryView };
 
 export default async function SearchPage(props: PageProps<"/szukaj">) {
   const params = await props.searchParams;
@@ -48,15 +62,36 @@ async function SearchResults({ params }: { params: Awaited<PageProps<"/szukaj">[
     return <PageTitle>Wpisz nazwę albo kod produktu</PageTitle>;
   }
 
+  const exactSkuMatch = await findProductBySku(query);
+  if (exactSkuMatch !== null) {
+    redirect(toLocalPathWithVariant(exactSkuMatch.permalink));
+  }
+  const exactEanMatch = await findProductByEan(query);
+  if (exactEanMatch !== null) {
+    redirect(toLocalPathWithVariant(exactEanMatch.permalink));
+  }
+
   const categories = await listCategories();
   const category = readCategory(categories, params.kategoria);
   const page = readPage(params.strona);
-  const search: SearchState = { query, category };
+  const view = readCategoryView(params);
+  const search: SearchState = { query, category, view };
+  const taxonomies = CATEGORY_FILTERS.map((filter) => filter.taxonomy);
 
-  const [{ products, total, perPage }, categoryCounts] = await Promise.all([
-    searchProducts(query, category?.id, page),
+  const [{ products, total, perPage }, categoryCounts, termCounts, termLists] = await Promise.all([
+    searchProducts(query, category?.id, toProductFilters(view), page),
     countSearchResultsByCategory(query),
+    countAttributeTermsInSearch(query, taxonomies),
+    Promise.all(CATEGORY_FILTERS.map((filter) => listAttributeTerms(filter.taxonomy))),
   ]);
+  const facets: FacetGroup[] = [];
+  CATEGORY_FILTERS.forEach((filter, index) => {
+    const isCoveredByBrandCategories = filter.param === "producent";
+    if (!isCoveredByBrandCategories) {
+      facets.push({ filter, rows: facetRows(termLists[index], termCounts) });
+    }
+  });
+  const viewUrl: ViewUrl = (nextView) => searchUrl({ ...search, view: nextView }, 1);
   const pageIsPastTheEnd = page > 1 && products.length === 0;
   if (pageIsPastTheEnd) {
     notFound();
@@ -68,6 +103,7 @@ async function SearchResults({ params }: { params: Awaited<PageProps<"/szukaj">[
       <>
         <PageTitle>„{query}”</PageTitle>
         <p className="mt-1 text-mute">{resultCountLabel(total, category)}</p>
+        <SelectedFilters viewUrl={viewUrl} view={view} facets={facets} />
         <Bestsellers />
       </>
     );
@@ -79,6 +115,8 @@ async function SearchResults({ params }: { params: Awaited<PageProps<"/szukaj">[
       <p className="mt-1 text-mute">{resultCountLabel(total, category)}</p>
       <div className="mt-5 grid gap-8 md:grid-cols-[240px_1fr]">
         <div className="md:col-start-2">
+          <MobileFilters viewUrl={viewUrl} view={view} facets={facets} total={total} />
+          <SelectedFilters viewUrl={viewUrl} view={view} facets={facets} />
           <ul>
             {products.map((product) => (
               <ResultRow key={product.id} product={product} />
@@ -94,12 +132,13 @@ async function SearchResults({ params }: { params: Awaited<PageProps<"/szukaj">[
         </div>
         <aside className="grid content-start gap-5 md:col-start-1 md:row-start-1">
           {category && (
-            <Link href={searchUrl({ query, category: undefined }, 1)} className="font-semibold">
+            <Link href={searchUrl({ query, category: undefined, view: withoutFilters(view) }, 1)} className="font-semibold">
               <span className="link-line">Wszystkie wyniki</span>
             </Link>
           )}
           <Facet id="kategorie" title="Kategorie" rows={shelves} search={search} />
           <Facet id="producenci" title="Producenci" rows={brands} search={search} />
+          <FilterPanel viewUrl={viewUrl} view={view} facets={facets} />
         </aside>
       </div>
     </>
@@ -120,7 +159,7 @@ function ResultRow({ product }: { product: ProductSummary }) {
       >
         {mainImage && <Image src={mainImage.src} alt={mainImage.alt} fill sizes="96px" className="zoom-on-hover object-contain p-1 mix-blend-multiply" />}
         <span className="absolute top-1 left-1 flex">
-          <StockDot inStock={product.is_in_stock} />
+          <StockDot level={stockLevelOf(product.is_in_stock, product.low_stock_remaining)} />
         </span>
       </Link>
       <div>
@@ -190,7 +229,7 @@ function FacetRows({ rows, search }: { rows: CountedCategory[]; search: SearchSt
         return (
           <li key={category.id}>
             <Link
-              href={searchUrl({ query: search.query, category }, 1)}
+              href={searchUrl({ ...search, category }, 1)}
               aria-current={isSelected ? "true" : undefined}
               className={`flex justify-between gap-1 ${isSelected ? "font-semibold" : ""}`}
             >
@@ -206,8 +245,11 @@ function FacetRows({ rows, search }: { rows: CountedCategory[]; search: SearchSt
   );
 }
 
-function searchUrl({ query, category }: SearchState, page: number) {
+function searchUrl({ query, category, view }: SearchState, page: number) {
   const params = new URLSearchParams({ q: query });
+  for (const [name, value] of viewParams(view)) {
+    params.append(name, value);
+  }
   if (category) {
     params.set("kategoria", category.slug);
   }

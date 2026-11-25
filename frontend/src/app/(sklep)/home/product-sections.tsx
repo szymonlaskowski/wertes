@@ -18,6 +18,33 @@ export function MostChosen({ products }: { products: ProductSummary[] }) {
   );
 }
 
+export function NewArrivals({ products }: { products: ProductSummary[] }) {
+  return <HomeShelf id="nowosci" title="Nowości" products={products} />;
+}
+
+export function OnSale({ products }: { products: ProductSummary[] }) {
+  return <HomeShelf id="promocje" title="Promocje" products={products} />;
+}
+
+function HomeShelf({ id, title, products }: { id: string; title: string; products: ProductSummary[] }) {
+  if (products.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby={id} className="page-width pt-10">
+      <h2 id={id} className="text-title reveal">
+        {title}
+      </h2>
+      <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 *:reveal">
+        {products.map((product) => (
+          <ProductTile key={product.id} product={product} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function OwnBrand({ brand, products }: { brand: Category; products: ProductSummary[] }) {
   return (
     <section id="wertes-safe" aria-labelledby="wertes-safe-naglowek" className="on-accent">

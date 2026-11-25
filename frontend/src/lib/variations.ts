@@ -1,3 +1,4 @@
+import type { VariantExtras } from "@/lib/product-page-extras";
 import type { Product, VariationDetails } from "@/lib/store-api";
 
 const LETTER_SIZES = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL", "6XL", "7XL", "8XL"];
@@ -8,7 +9,10 @@ export type FormField = { name: string; value: string };
 export type PickerVariant = {
   id: number;
   sku: string;
+  ean: string | null;
   inStock: boolean;
+  lowStock: boolean;
+  nextDelivery: string | null;
   priceHtml: string;
   image: string | undefined;
   choiceValues: Record<string, string>;
@@ -17,14 +21,19 @@ export type PickerVariant = {
 export type VariantPicker = { choices: VariantChoice[]; variants: PickerVariant[] };
 export type Selection = Record<string, string>;
 
-export function buildVariantPicker(product: Product, details: VariationDetails[]): VariantPicker {
+export function buildVariantPicker(
+  product: Product,
+  details: VariationDetails[],
+  extras: VariantExtras[],
+): VariantPicker {
   const choiceNames = choiceAttributeNames(product);
   const variants: PickerVariant[] = [];
   for (const variation of product.variations) {
     const variationDetails = details.find((candidate) => candidate.id === variation.id);
     const isPublished = variationDetails !== undefined;
     if (isPublished) {
-      variants.push(pickerVariant(product, variation, variationDetails, choiceNames));
+      const variationExtras = extras.find((candidate) => candidate.variationId === variation.id);
+      variants.push(pickerVariant(product, variation, variationDetails, variationExtras, choiceNames));
     }
   }
   const choices = choiceNames.map((name) => variantChoice(product, name, variants));
@@ -61,6 +70,7 @@ function pickerVariant(
   product: Product,
   variation: Product["variations"][number],
   details: VariationDetails,
+  extras: VariantExtras | undefined,
   choiceNames: string[],
 ): PickerVariant {
   const choiceValues: Selection = {};
@@ -79,7 +89,10 @@ function pickerVariant(
   return {
     id: variation.id,
     sku: details.sku,
+    ean: extras?.ean ?? null,
     inStock: details.is_in_stock,
+    lowStock: details.low_stock_remaining !== null,
+    nextDelivery: extras?.nextDelivery ?? null,
     priceHtml: details.price_html,
     image: details.images.at(0)?.src,
     choiceValues,
@@ -151,10 +164,18 @@ function termName(productAttribute: ProductAttribute, slug: string) {
   return term.name;
 }
 
-export function isOptionAvailable(picker: VariantPicker, selection: Selection, choiceName: string, value: string) {
+export function isOptionInStock(picker: VariantPicker, selection: Selection, choiceName: string, value: string) {
+  return variantsOfferingOption(picker, selection, choiceName, value).some((variant) => variant.inStock);
+}
+
+export function isOptionOffered(picker: VariantPicker, selection: Selection, choiceName: string, value: string) {
+  return variantsOfferingOption(picker, selection, choiceName, value).length > 0;
+}
+
+function variantsOfferingOption(picker: VariantPicker, selection: Selection, choiceName: string, value: string) {
   const earlierChoices = choicesBefore(picker, choiceName);
-  return picker.variants.some((variant) => {
-    if (!variant.inStock || variant.choiceValues[choiceName] !== value) {
+  return picker.variants.filter((variant) => {
+    if (variant.choiceValues[choiceName] !== value) {
       return false;
     }
     return earlierChoices.every((choice) => {
@@ -168,8 +189,8 @@ export function selectOption(picker: VariantPicker, selection: Selection, choice
   const nextSelection: Selection = { ...selection, [choiceName]: value };
   for (const choice of choicesAfter(picker, choiceName)) {
     const laterValue = nextSelection[choice.name];
-    const isStillAvailable = laterValue !== undefined && isOptionAvailable(picker, nextSelection, choice.name, laterValue);
-    if (!isStillAvailable) {
+    const isStillOffered = laterValue !== undefined && isOptionOffered(picker, nextSelection, choice.name, laterValue);
+    if (!isStillOffered) {
       delete nextSelection[choice.name];
     }
   }
@@ -188,6 +209,18 @@ export function initialSelection(picker: VariantPicker) {
     const hasOnlyOneOption = choice.options.length === 1;
     if (hasOnlyOneOption) {
       selection[choice.name] = choice.options[0].value;
+    }
+  }
+  return selection;
+}
+
+export function selectionFromLink(picker: VariantPicker, linkQuery: URLSearchParams) {
+  const selection = initialSelection(picker);
+  for (const choice of picker.choices) {
+    const linkedValue = linkQuery.get(choice.formField);
+    const isOfferedValue = choice.options.some((option) => option.value === linkedValue);
+    if (linkedValue !== null && isOfferedValue) {
+      selection[choice.name] = linkedValue;
     }
   }
   return selection;

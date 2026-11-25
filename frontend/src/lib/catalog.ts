@@ -21,6 +21,8 @@ export function childrenOf(categories: Category[], parent: Category) {
   return children;
 }
 
+export const OWN_BRAND_SLUG = "wertes-safe";
+
 export function findBySlug(categories: Category[], slug: string) {
   const category = categories.find((candidate) => candidate.slug === slug);
   if (!category) {

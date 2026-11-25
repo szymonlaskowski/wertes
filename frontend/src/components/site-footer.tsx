@@ -39,6 +39,15 @@ export function SiteFooter() {
             {company.email}
           </a>
         </p>
+        <ul aria-label="Wertes w mediach społecznościowych" className="mt-1 flex gap-3">
+          {company.socialProfiles.map((profile) => (
+            <li key={profile.url}>
+              <a href={profile.url} rel="noopener" className="link-line">
+                {profile.name}
+              </a>
+            </li>
+          ))}
+        </ul>
         <p className="mt-3 text-small text-mute">
           {company.legalName}
           <br />

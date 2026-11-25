@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 import type { Product, VariationDetails } from "@/lib/store-api";
-import { buildVariantPicker, findSelectedVariant, isOptionAvailable, selectOption } from "./variations";
+import {
+  buildVariantPicker,
+  findSelectedVariant,
+  isOptionInStock,
+  isOptionOffered,
+  selectionFromLink,
+  selectOption,
+} from "./variations";
 
 function productWithSizes(terms: { name: string; slug: string }[], variationSlugs: string[]): Product {
   return {
@@ -12,9 +19,10 @@ function productWithSizes(terms: { name: string; slug: string }[], variationSlug
     sku: "R",
     price_html: "",
     is_in_stock: true,
+    low_stock_remaining: null,
     images: [],
     description: "",
-    prices: { price: "1000", currency_code: "PLN", currency_minor_unit: 2 },
+    prices: { price: "1000", price_range: null, currency_code: "PLN", currency_minor_unit: 2 },
     categories: [],
     attributes: [{ name: "Rozmiar", taxonomy: "pa_rozmiar", has_variations: true, terms }],
     variations: variationSlugs.map((slug, index) => ({
@@ -30,12 +38,13 @@ function detailsFor(product: Product, outOfStockIds: number[] = []): VariationDe
     sku: `SKU${variation.id}`,
     price_html: "",
     is_in_stock: !outOfStockIds.includes(variation.id),
+    low_stock_remaining: null,
     images: [{ src: `https://x/${variation.id}.jpg`, alt: "" }],
   }));
 }
 
 function sizeLabels(product: Product) {
-  const picker = buildVariantPicker(product, detailsFor(product));
+  const picker = buildVariantPicker(product, detailsFor(product), []);
   return picker.choices[0].options.map((option) => option.label);
 }
 
@@ -65,7 +74,7 @@ test("an attribute with one value is hidden, and sent to the cart only where the
   product.variations[1].attributes.push({ name: "Kolor", value: "bialy" });
   product.variations[2].attributes.push({ name: "Kolor", value: "bialy" });
 
-  const picker = buildVariantPicker(product, detailsFor(product));
+  const picker = buildVariantPicker(product, detailsFor(product), []);
 
   expect(picker.choices.map((choice) => choice.name)).toEqual(["Rozmiar"]);
   expect(picker.choices[0].options.map((option) => option.label)).toEqual(["M", "L", "7XL"]);
@@ -97,22 +106,35 @@ function colorAndSizeProduct() {
   return product;
 }
 
-test("a size out of stock in the chosen color cannot be picked, but stays available in other colors", () => {
+test("a size out of stock in the chosen color stays offered but is marked out of stock", () => {
   const product = colorAndSizeProduct();
   const blackLargeId = 11;
-  const picker = buildVariantPicker(product, detailsFor(product, [blackLargeId]));
+  const picker = buildVariantPicker(product, detailsFor(product, [blackLargeId]), []);
 
-  expect(isOptionAvailable(picker, { Kolor: "czarny" }, "Rozmiar", "l")).toBe(false);
-  expect(isOptionAvailable(picker, { Kolor: "niebieski" }, "Rozmiar", "l")).toBe(true);
-  expect(isOptionAvailable(picker, { Rozmiar: "l" }, "Kolor", "czarny")).toBe(true);
+  expect(isOptionInStock(picker, { Kolor: "czarny" }, "Rozmiar", "l")).toBe(false);
+  expect(isOptionOffered(picker, { Kolor: "czarny" }, "Rozmiar", "l")).toBe(true);
+  expect(isOptionInStock(picker, { Kolor: "niebieski" }, "Rozmiar", "l")).toBe(true);
+  expect(isOptionInStock(picker, { Rozmiar: "l" }, "Kolor", "czarny")).toBe(true);
 });
 
-test("switching to a color without the chosen size clears the size", () => {
+test("switching color keeps an out of stock size, and clears a size the color does not come in", () => {
   const product = colorAndSizeProduct();
   const blackLargeId = 11;
-  const picker = buildVariantPicker(product, detailsFor(product, [blackLargeId]));
-
+  const picker = buildVariantPicker(product, detailsFor(product, [blackLargeId]), []);
   const blueLarge = { Kolor: "niebieski", Rozmiar: "l" };
+
   expect(findSelectedVariant(picker, blueLarge)?.sku).toBe("SKU13");
-  expect(selectOption(picker, blueLarge, "Kolor", "czarny")).toEqual({ Kolor: "czarny" });
+  expect(selectOption(picker, blueLarge, "Kolor", "czarny")).toEqual({ Kolor: "czarny", Rozmiar: "l" });
+
+  const pickerWithoutBlackLarge = { ...picker, variants: picker.variants.filter((variant) => variant.id !== blackLargeId) };
+  expect(selectOption(pickerWithoutBlackLarge, blueLarge, "Kolor", "czarny")).toEqual({ Kolor: "czarny" });
+});
+
+test("a variation link preselects its options and ignores values the product does not offer", () => {
+  const product = colorAndSizeProduct();
+  const picker = buildVariantPicker(product, detailsFor(product), []);
+
+  const linkQuery = new URLSearchParams("attribute_pa_kolor=niebieski&attribute_pa_rozmiar=xxl");
+
+  expect(selectionFromLink(picker, linkQuery)).toEqual({ Kolor: "niebieski" });
 });

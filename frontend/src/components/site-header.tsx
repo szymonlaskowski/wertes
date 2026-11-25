@@ -42,8 +42,14 @@ function TopBar() {
         <span>Darmowa dostawa od&nbsp;{company.freeShippingFrom}</span>
         <span className="max-md:hidden">Faktura VAT do&nbsp;każdego zamówienia</span>
         <a
+          href={company.emailHref}
+          className="-my-1 ml-auto py-1 font-semibold focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <span className="link-line">{company.email}</span>
+        </a>
+        <a
           href={company.phoneHref}
-          className="-my-1 ml-auto py-1 font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
+          className="-my-1 py-1 font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent"
         >
           <span className="link-line">{company.phone}</span>
         </a>

@@ -4,6 +4,7 @@ import {
   categoryViewUrl,
   facetRows,
   readCategoryView,
+  readCategoryViewFromQuery,
   splitFacetRows,
   toAttributeFilters,
   withoutFilters,
@@ -64,4 +65,19 @@ test("in stock only lives in the url and is cleared with the other filters", () 
   expect(url).toBe("/produkty/ochrona-rak/?norma=en-388&dostepne=tak");
   expect(readCategoryView({ norma: "en-388", dostepne: "tak" })).toEqual(view);
   expect(categoryViewUrl("/produkty/ochrona-rak/", withoutFilters(view), 1)).toBe("/produkty/ochrona-rak/");
+});
+
+test("a price range keeps whole positive zloty amounts and survives the round trip to the URL", () => {
+  const view = readCategoryView({ "cena-od": "20", "cena-do": "-5" });
+
+  expect(view.price).toEqual({ fromZloty: 20, toZloty: null });
+  expect(categoryViewUrl("/produkty/rekawice/", view, 1)).toBe("/produkty/rekawice/?cena-od=20");
+  expect(withoutFilters(view).price).toEqual({ fromZloty: null, toZloty: null });
+});
+
+test("a view read from a query string keeps every repeated filter value", () => {
+  const view = readCategoryViewFromQuery("producent=reis&producent=ogrifox&dostepne=tak");
+
+  expect(view.selected.producent).toEqual(["reis", "ogrifox"]);
+  expect(view.inStockOnly).toBe(true);
 });

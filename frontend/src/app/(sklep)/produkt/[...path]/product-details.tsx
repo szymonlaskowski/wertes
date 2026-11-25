@@ -1,28 +1,37 @@
-import { StockDot } from "@/components/stock-dot";
+import Image from "next/image";
+import Link from "next/link";
+import { toLocalPath } from "@/lib/catalog-paths";
+import { type StockLevel, StockDot, stockLevelOf } from "@/components/stock-dot";
 import { company } from "@/lib/company";
 import type { SaleUnit } from "@/lib/sale-unit";
 import { type Product, listVariationDetails, wordpressUrl } from "@/lib/store-api";
 import { buildVariantPicker } from "@/lib/variations";
+import type { LinkedVariant, PackagingFacts, ProductDocument, ResponsibleParty } from "@/lib/product-page-extras";
+import type { WordpressProductPage } from "@/lib/wordpress-product-page";
 import { ProductPrice } from "./product-price";
 import { PurchaseForm } from "./purchase-form";
+import { SizeChartLink } from "./size-chart-link";
 import { VariantPurchaseForm } from "./variant-purchase-form";
 
 const AVAILABILITY_ATTRIBUTE = "Dostępność";
 
-export async function PurchasePanel({ product, unit }: { product: Product; unit: SaleUnit }) {
-  const cartUrl = wordpressUrl("/koszyk/");
-  const canBeOrdered = product.is_in_stock;
-  const offersVariants = product.type === "variable";
+type PurchasePanelProps = { product: Product; unit: SaleUnit; wordpressProductPage: WordpressProductPage };
 
-  if (canBeOrdered && offersVariants) {
+export async function PurchasePanel({ product, unit, wordpressProductPage }: PurchasePanelProps) {
+  const cartUrl = wordpressUrl("/koszyk/");
+  const offersVariants = product.type === "variable";
+  const sizeChartImage = wordpressProductPage.sizeChartImage;
+
+  if (offersVariants) {
     const variationDetails = await listVariationDetails(product.id);
     return (
       <VariantPurchaseForm
         productId={product.id}
         productPriceHtml={product.price_html}
-        picker={buildVariantPicker(product, variationDetails)}
+        picker={buildVariantPicker(product, variationDetails, wordpressProductPage.variantExtras)}
         cartUrl={cartUrl}
-        sizeChartUrl="/tabele-rozmiarow/"
+        sizeChart={<SizeChartLink productChartImage={sizeChartImage} />}
+        quantityDiscountTiers={wordpressProductPage.quantityDiscountTiers}
         unit={unit}
       />
     );
@@ -31,8 +40,23 @@ export async function PurchasePanel({ product, unit }: { product: Product; unit:
   return (
     <>
       <ProductPrice priceHtml={product.price_html} unit={unit} />
-      <Availability inStock={product.is_in_stock} />
-      {canBeOrdered && <PurchaseForm productId={product.id} cartUrl={cartUrl} unit={unit} />}
+      <Availability
+        level={stockLevelOf(product.is_in_stock, product.low_stock_remaining)}
+        nextDelivery={wordpressProductPage.nextDelivery}
+      />
+      {sizeChartImage !== null && <SizeChartLink productChartImage={sizeChartImage} />}
+      {product.is_in_stock && (
+        <PurchaseForm
+          productId={product.id}
+          cartUrl={cartUrl}
+          unit={unit}
+          quantityDiscounts={{
+            tiers: wordpressProductPage.quantityDiscountTiers,
+            countOf: unit.countOf,
+            priceHtml: product.price_html,
+          }}
+        />
+      )}
     </>
   );
 }
@@ -45,23 +69,30 @@ export function attributeValues(product: Product, attributeName: string) {
   return attribute.terms.map((term) => term.name);
 }
 
-export function Availability({ inStock }: { inStock: boolean }) {
-  if (inStock) {
+function Availability({ level, nextDelivery }: { level: StockLevel; nextDelivery: string | null }) {
+  if (level !== "out") {
     return (
       <p className="flex items-center gap-1 text-small">
-        <StockDot inStock />
-        Na stanie, wysyłka w 48 h
+        <StockDot level={level} />
+        {level === "low" ? "Mało sztuk na stanie, wysyłka w 48 h" : "Na stanie, wysyłka w 48 h"}
       </p>
     );
   }
 
   return (
     <p className="flex flex-wrap items-center gap-x-1 text-small">
-      <StockDot inStock={false} />
-      Brak w magazynie, zapytaj o termin:
-      <a href={company.phoneHref} className="link-line">
-        {company.phone}
-      </a>
+      <StockDot level="out" />
+      Brak w magazynie,
+      {nextDelivery === null ? (
+        <>
+          zapytaj o termin:
+          <a href={company.phoneHref} className="link-line">
+            {company.phone}
+          </a>
+        </>
+      ) : (
+        <span>przewidywana dostawa {nextDelivery}</span>
+      )}
     </p>
   );
 }
@@ -84,18 +115,23 @@ export function Description({ html }: { html: string }) {
   );
 }
 
-export function Parameters({ product }: { product: Product }) {
+export function Parameters({ product, packaging }: { product: Product; packaging: PackagingFacts }) {
   const parameters = product.attributes.filter(
     (attribute) => !attribute.has_variations && attribute.name !== AVAILABILITY_ATTRIBUTE,
   );
+  const isSimpleProduct = product.type !== "variable";
 
   return (
     <section aria-labelledby="parametry">
       <h2 id="parametry" className="mb-1 font-semibold">
-        Parametry
+        Dane techniczne
       </h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         {product.sku && <ParameterRow name="Kod" value={product.sku} />}
+        {isSimpleProduct && packaging.ean !== null && <ParameterRow name="EAN" value={packaging.ean} />}
+        {packaging.priceAppliesTo !== null && <ParameterRow name="Cena dotyczy 1" value={packaging.priceAppliesTo} />}
+        {packaging.smallPackage !== null && <ParameterRow name="Małe opakowanie" value={packaging.smallPackage} />}
+        {packaging.cartonQuantity !== null && <ParameterRow name="Ilość w kartonie" value={packaging.cartonQuantity} />}
         {parameters.map((attribute) => (
           <ParameterRow
             key={attribute.name}
@@ -114,5 +150,80 @@ function ParameterRow({ name, value }: { name: string; value: string }) {
       <dt className="text-mute">{name}</dt>
       <dd>{value}</dd>
     </div>
+  );
+}
+
+export function Documents({ documents }: { documents: ProductDocument[] }) {
+  if (documents.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="dokumenty">
+      <h2 id="dokumenty" className="mb-1 font-semibold">
+        Dokumenty
+      </h2>
+      <ul className="grid gap-1">
+        {documents.map((document) => (
+          <li key={document.url}>
+            <a href={document.url} target="_blank" rel="noopener" className="link-line">
+              {document.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function ResponsibleParties({ parties }: { parties: ResponsibleParty[] }) {
+  if (parties.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="podmiot-odpowiedzialny">
+      <h2 id="podmiot-odpowiedzialny" className="mb-1 font-semibold">
+        Podmiot odpowiedzialny
+      </h2>
+      <div className="grid gap-2">
+        {parties.map((party) => (
+          <div key={party.role}>
+            <h3 className="text-small text-mute">{party.role}</h3>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 text-small">
+              {party.rows.map((row) => (
+                <ParameterRow key={row.label} name={row.label} value={row.value} />
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function LinkedVariants({ variants }: { variants: LinkedVariant[] }) {
+  if (variants.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="inne-warianty">
+      <h2 id="inne-warianty" className="mb-1 font-semibold">
+        Zobacz inne warianty
+      </h2>
+      <ul className="flex flex-wrap gap-1">
+        {variants.map((variant) => (
+          <li key={variant.url}>
+            <Link
+              href={toLocalPath(variant.url)}
+              className="relative block size-8 bg-surface outline-2 outline-transparent mouse:hover:outline-ink focus-visible:outline-ink"
+            >
+              <Image src={variant.image} alt={variant.name} fill sizes="64px" className="object-contain p-0.5 mix-blend-multiply" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

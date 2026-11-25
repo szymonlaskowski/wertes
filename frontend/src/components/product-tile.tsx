@@ -4,7 +4,7 @@ import { ViewTransition } from "react";
 import { QuickAddButton } from "@/components/cart/quick-add-button";
 import { priceClassName } from "@/components/price";
 import { productImageTransitionName } from "@/components/product-image-transition";
-import { StockStatus } from "@/components/stock-dot";
+import { StockStatus, stockLevelOf } from "@/components/stock-dot";
 import { toLocalPath } from "@/lib/catalog-paths";
 import type { ProductSummary } from "@/lib/store-api";
 import { wordpressUrl } from "@/lib/store-api";
@@ -41,7 +41,7 @@ export function ProductTile({ product }: { product: ProductSummary }) {
         )}
       </div>
       <div className="mt-1 flex min-w-0 items-center gap-1 text-small text-mute">
-        <StockStatus inStock={product.is_in_stock} />
+        <StockStatus level={stockLevelOf(product.is_in_stock, product.low_stock_remaining)} />
         {product.sku && (
           <>
             <span aria-hidden="true">·</span>

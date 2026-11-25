@@ -11,6 +11,7 @@ import {
   readCart,
   removeCartItem,
   removeCoupon,
+  selectShippingCountry,
   selectShippingRate,
 } from "@/lib/cart";
 import { type OrderRequest, placeOrder, type PlaceOrderResult } from "@/lib/checkout";
@@ -29,6 +30,7 @@ type CartContextValue = {
   changeQuantity: (key: string, quantity: number) => Promise<void>;
   removeItem: (key: string) => Promise<void>;
   chooseShippingRate: (packageId: number, rateId: string) => Promise<void>;
+  chooseShippingCountry: (country: string) => Promise<void>;
   addCoupon: (code: string) => Promise<void>;
   dropCoupon: (code: string) => Promise<void>;
   submitOrder: (order: OrderRequest) => Promise<PlaceOrderResult>;
@@ -122,6 +124,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     removeItem: (key) => updateWith((currentToken) => removeCartItem(currentToken, key)),
     chooseShippingRate: (packageId, rateId) =>
       updateWith((currentToken) => selectShippingRate(currentToken, packageId, rateId)),
+    chooseShippingCountry: (country) => updateWith((currentToken) => selectShippingCountry(currentToken, country)),
     addCoupon: (code) => updateWith((currentToken) => applyCoupon(currentToken, code)),
     dropCoupon: (code) => updateWith((currentToken) => removeCoupon(currentToken, code)),
     submitOrder,

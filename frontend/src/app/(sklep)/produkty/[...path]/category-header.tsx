@@ -5,6 +5,7 @@ import { ShelfTile } from "@/components/shelf-tile";
 import { BRANDS_SLUG, childrenOf, formatCount, productCountLabel } from "@/lib/catalog";
 import { toLocalPath } from "@/lib/catalog-paths";
 import type { Category } from "@/lib/store-api";
+import { BackToParentLink } from "./category-tree";
 
 const SHELF_TILES = 8;
 const PHONE_SHELF_TILES = 4;
@@ -25,6 +26,7 @@ export function CategoryHeader({ category, categories, ancestors }: CategoryHead
         <h1 className="text-title hyphens-auto">{category.name}</h1>
         <p className="text-mute tabular-nums">{productCountLabel(category.count)}</p>
       </div>
+      <BackToParentLink parent={ancestors.at(-1)} />
       {shelves.length > 0 && <Shelves shelves={shelves} current={category} />}
     </header>
   );

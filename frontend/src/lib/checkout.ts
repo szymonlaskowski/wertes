@@ -5,6 +5,7 @@ export const CHECKOUT_PATH = "/kasa/";
 export const CHECKOUT_PROXY_PATH = "/sklep-api/checkout";
 
 export const SUPPORTED_PAYMENT_METHODS = [
+  { id: "cod", label: "Płatność przy odbiorze", description: "Zapłacisz kurierowi albo w sklepie przy odbiorze." },
   { id: "payublik", label: "BLIK", description: "Przekierujemy Cię na stronę wpisania kodu BLIK." },
   { id: "payustandard", label: "Płać z PayU", description: "Przekierujemy Cię na stronę wyboru metody płatności." },
   { id: "payucreditcard", label: "Płatność kartą", description: "Przekierujemy Cię do formularza danych karty." },
@@ -41,16 +42,51 @@ export type ParcelPoint = {
   apm_country_code: string;
 };
 
-export type OrderRequest = {
-  email: string;
-  phone: string;
+export const POLAND = "PL";
+
+export const DELIVERY_COUNTRIES = [
+  { code: POLAND, name: "Polska" },
+  { code: "AT", name: "Austria" },
+  { code: "BG", name: "Bułgaria" },
+  { code: "HR", name: "Chorwacja" },
+  { code: "CZ", name: "Czechy" },
+  { code: "DK", name: "Dania" },
+  { code: "EE", name: "Estonia" },
+  { code: "FI", name: "Finlandia" },
+  { code: "FR", name: "Francja" },
+  { code: "GR", name: "Grecja" },
+  { code: "ES", name: "Hiszpania" },
+  { code: "NL", name: "Holandia" },
+  { code: "IE", name: "Irlandia" },
+  { code: "LT", name: "Litwa" },
+  { code: "LU", name: "Luksemburg" },
+  { code: "LV", name: "Łotwa" },
+  { code: "DE", name: "Niemcy" },
+  { code: "PT", name: "Portugalia" },
+  { code: "RO", name: "Rumunia" },
+  { code: "SK", name: "Słowacja" },
+  { code: "SI", name: "Słowenia" },
+  { code: "SE", name: "Szwecja" },
+  { code: "HU", name: "Węgry" },
+  { code: "IT", name: "Włochy" },
+];
+
+export type PostalAddress = {
   firstName: string;
   lastName: string;
   company: string;
-  taxId: string;
   street: string;
   postcode: string;
   city: string;
+  country: string;
+};
+
+export type OrderRequest = {
+  email: string;
+  phone: string;
+  billing: PostalAddress;
+  deliverTo: PostalAddress | null;
+  taxId: string;
   customerNote: string;
   paymentMethod: string;
   parcelPoint: ParcelPoint | null;
@@ -61,8 +97,6 @@ const placedOrder = type({ payment_result: { redirect_url: "string" } });
 const checkoutError = type({ message: type("string").pipe(decodeHtmlEntities) });
 
 export type PlaceOrderResult = { ok: true; redirectUrl: string } | { ok: false; message: string };
-
-const POLAND = "PL";
 
 export async function placeOrder(token: string, order: OrderRequest): Promise<PlaceOrderResult> {
   const response = await fetch(`${CHECKOUT_PROXY_PATH}/`, {
@@ -79,29 +113,34 @@ export async function placeOrder(token: string, order: OrderRequest): Promise<Pl
 }
 
 function checkoutRequestBody(order: OrderRequest) {
-  const address = {
-    first_name: order.firstName,
-    last_name: order.lastName,
-    company: order.company,
-    address_1: order.street,
-    address_2: "",
-    city: order.city,
-    state: "",
-    postcode: order.postcode,
-    country: POLAND,
-    phone: order.phone,
-  };
+  const billingAddress = storeApiAddress(order.billing, order.phone);
+  const deliveryAddress = order.deliverTo === null ? billingAddress : storeApiAddress(order.deliverTo, order.phone);
   const extensions: Record<string, object> = {
-    "wpdesk-fakturownia-checkout": { _billing_nip: order.taxId, _billing_company: order.company },
+    "wpdesk-fakturownia-checkout": { _billing_nip: order.taxId, _billing_company: order.billing.company },
   };
   if (order.parcelPoint !== null) {
     extensions.apaczka = { "apaczka-point": JSON.stringify(order.parcelPoint) };
   }
   return {
-    billing_address: { ...address, email: order.email },
-    shipping_address: address,
+    billing_address: { ...billingAddress, email: order.email },
+    shipping_address: deliveryAddress,
     customer_note: order.customerNote,
     payment_method: order.paymentMethod,
     extensions,
+  };
+}
+
+function storeApiAddress(address: PostalAddress, phone: string) {
+  return {
+    first_name: address.firstName,
+    last_name: address.lastName,
+    company: address.company,
+    address_1: address.street,
+    address_2: "",
+    city: address.city,
+    state: "",
+    postcode: address.postcode,
+    country: address.country,
+    phone,
   };
 }

@@ -5,13 +5,17 @@ import { type FormEvent, type KeyboardEvent, startTransition, useEffect, useOpti
 import { Button } from "@/components/button";
 import { useCart } from "@/components/cart/cart-provider";
 import { Field, inputClassName, inputOnSurfaceClassName } from "@/components/field";
+import { SignInForm } from "@/app/(sklep)/konto/account-view";
 import { type Account, readAccount } from "@/lib/account";
 import { type Cart, formatGrosze, type ShippingRate } from "@/lib/cart";
 import { company } from "@/lib/company";
 import {
+  DELIVERY_COUNTRIES,
   type OrderRequest,
   PARCEL_POINT_OPERATOR_BY_SHIPPING_INSTANCE,
   type ParcelPoint,
+  POLAND,
+  type PostalAddress,
   SUPPORTED_PAYMENT_METHODS,
 } from "@/lib/checkout";
 import { ParcelPointPicker } from "./parcel-point-picker";
@@ -60,7 +64,23 @@ export function CheckoutForm() {
       </p>
     );
   }
-  return <FilledCheckout cart={cart} savedBuyer={savedBuyerOf(savedAccount)} />;
+  return (
+    <>
+      {savedAccount === null && <ReturningCustomerSignIn onSignedIn={setSavedAccount} />}
+      <FilledCheckout key={savedAccount?.email} cart={cart} savedBuyer={savedBuyerOf(savedAccount)} />
+    </>
+  );
+}
+
+function ReturningCustomerSignIn({ onSignedIn }: { onSignedIn: (account: Account) => void }) {
+  return (
+    <details className="mt-5 bg-surface p-2">
+      <summary className="cursor-pointer font-semibold">Masz konto? Zaloguj się, żeby użyć zapisanych danych</summary>
+      <div className="mt-2">
+        <SignInForm onSignedIn={onSignedIn} />
+      </div>
+    </details>
+  );
 }
 
 function savedBuyerOf(account: Account | null): SavedBuyer {
@@ -79,10 +99,14 @@ function addressLine(buyer: SavedBuyer) {
 
 function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuyer }) {
   const { isUpdating, errorMessage, submitOrder } = useCart();
-  const [pickedPoint, setPickedPoint] = useState<{ operator: string; point: ParcelPoint } | null>(null);
+  const [pickedPoint, setPickedPoint] = useState<{
+    operator: string;
+    point: ParcelPoint;
+  } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [searchNear, setSearchNear] = useState(() => addressLine(savedBuyer));
+  const [isDeliveringElsewhere, setIsDeliveringElsewhere] = useState(false);
 
   const shippingPackage = cart.shipping_rates.at(0);
   const selectedRate = shippingPackage?.shipping_rates.find((rate) => rate.selected);
@@ -101,7 +125,7 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
       return;
     }
     setSubmitError(null);
-    const orderRequest = orderFromForm(new FormData(event.currentTarget), paymentMethod, parcelPoint);
+    const orderRequest = orderFromForm(new FormData(event.currentTarget), isDeliveringElsewhere, paymentMethod, parcelPoint);
     const result = await submitOrder(orderRequest);
     if (!result.ok) {
       setSubmitError(result.message);
@@ -113,7 +137,12 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
   return (
     <form onSubmit={order} className="mt-5 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
       <div className="grid gap-8">
-        <BuyerSection savedBuyer={savedBuyer} onAddressChange={setSearchNear} />
+        <BuyerSection savedBuyer={savedBuyer} isDeliveryAddress={!isDeliveringElsewhere} onAddressChange={setSearchNear} />
+        <DeliveryAddressSection
+          isDeliveringElsewhere={isDeliveringElsewhere}
+          onToggle={setIsDeliveringElsewhere}
+          onAddressChange={setSearchNear}
+        />
         <section aria-labelledby="dostawa" className="grid gap-2">
           <h2 id="dostawa" className="font-semibold">
             Dostawa
@@ -196,16 +225,17 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
   );
 }
 
-type BuyerSectionProps = { savedBuyer: SavedBuyer; onAddressChange: (address: string) => void };
+type BuyerSectionProps = {
+  savedBuyer: SavedBuyer;
+  isDeliveryAddress: boolean;
+  onAddressChange: (address: string) => void;
+};
 
-function BuyerSection({ savedBuyer, onAddressChange }: BuyerSectionProps) {
+function BuyerSection({ savedBuyer, isDeliveryAddress, onAddressChange }: BuyerSectionProps) {
   function rememberAddress(event: FormEvent<HTMLFieldSetElement>) {
-    const form = event.currentTarget.form;
-    if (form === null) {
-      return;
+    if (isDeliveryAddress) {
+      onAddressChange(searchableAddress(event.currentTarget, BILLING_FIELD_PREFIX));
     }
-    const fields = new FormData(form);
-    onAddressChange(`${fields.get("street")}, ${fields.get("postcode")} ${fields.get("city")}`);
   }
 
   return (
@@ -215,13 +245,32 @@ function BuyerSection({ savedBuyer, onAddressChange }: BuyerSectionProps) {
       </h2>
       <fieldset onChange={rememberAddress} className="grid gap-2 sm:grid-cols-2">
         <Field label="Imię">
-          <input name="first_name" defaultValue={savedBuyer.first_name} autoComplete="given-name" required className={inputClassName} />
+          <input
+            name="first_name"
+            defaultValue={savedBuyer.first_name}
+            autoComplete="given-name"
+            required
+            className={inputClassName}
+          />
         </Field>
         <Field label="Nazwisko">
-          <input name="last_name" defaultValue={savedBuyer.last_name} autoComplete="family-name" required className={inputClassName} />
+          <input
+            name="last_name"
+            defaultValue={savedBuyer.last_name}
+            autoComplete="family-name"
+            required
+            className={inputClassName}
+          />
         </Field>
         <Field label="E-mail">
-          <input name="email" type="email" defaultValue={savedBuyer.email} autoComplete="email" required className={inputClassName} />
+          <input
+            name="email"
+            type="email"
+            defaultValue={savedBuyer.email}
+            autoComplete="email"
+            required
+            className={inputClassName}
+          />
         </Field>
         <Field label="Telefon">
           <input name="phone" type="tel" defaultValue={savedBuyer.phone} autoComplete="tel" required className={inputClassName} />
@@ -232,27 +281,165 @@ function BuyerSection({ savedBuyer, onAddressChange }: BuyerSectionProps) {
         <Field label="NIP (opcjonalnie)">
           <input name="tax_id" defaultValue={savedBuyer.nip} inputMode="numeric" className={inputClassName} />
         </Field>
-        <div className="sm:col-span-2">
-          <Field label="Ulica i numer">
-            <input name="street" defaultValue={savedBuyer.address_1} autoComplete="street-address" required className={inputClassName} />
+        <AddressFields
+          prefix={BILLING_FIELD_PREFIX}
+          autoCompleteSection="billing"
+          savedAddress={savedBuyer}
+          choosesShippingRates={isDeliveryAddress}
+        />
+      </fieldset>
+    </section>
+  );
+}
+
+const BILLING_FIELD_PREFIX = "";
+const DELIVERY_FIELD_PREFIX = "delivery_";
+
+function searchableAddress(fieldset: HTMLFieldSetElement, prefix: string) {
+  const field = (name: string) => {
+    const input = fieldset.elements.namedItem(`${prefix}${name}`);
+    return input instanceof HTMLInputElement ? input.value : "";
+  };
+  return `${field("street")}, ${field("postcode")} ${field("city")}`;
+}
+
+type DeliveryAddressSectionProps = {
+  isDeliveringElsewhere: boolean;
+  onToggle: (isDeliveringElsewhere: boolean) => void;
+  onAddressChange: (address: string) => void;
+};
+
+function DeliveryAddressSection({ isDeliveringElsewhere, onToggle, onAddressChange }: DeliveryAddressSectionProps) {
+  const { chooseShippingCountry } = useCart();
+
+  function toggle(checkbox: HTMLInputElement) {
+    const isDeliveringElsewhereNow = checkbox.checked;
+    onToggle(isDeliveringElsewhereNow);
+    if (isDeliveringElsewhereNow) {
+      chooseShippingCountry(POLAND);
+      return;
+    }
+    const billingCountry = checkbox.form?.elements.namedItem(`${BILLING_FIELD_PREFIX}country`);
+    if (billingCountry instanceof HTMLSelectElement) {
+      chooseShippingCountry(billingCountry.value);
+    }
+  }
+
+  return (
+    <section aria-label="Adres dostawy" className="grid gap-2">
+      <label className="flex items-center gap-1 font-semibold">
+        <input
+          type="checkbox"
+          checked={isDeliveringElsewhere}
+          onChange={(event) => toggle(event.currentTarget)}
+          className="size-2 shrink-0 accent-ink"
+        />
+        Wyślij na inny adres niż adres do faktury
+      </label>
+      {isDeliveringElsewhere && (
+        <fieldset
+          onChange={(event) => onAddressChange(searchableAddress(event.currentTarget, DELIVERY_FIELD_PREFIX))}
+          className="grid gap-2 sm:grid-cols-2"
+        >
+          <legend className="sr-only">Adres dostawy</legend>
+          <Field label="Imię">
+            <input
+              name={`${DELIVERY_FIELD_PREFIX}first_name`}
+              autoComplete="shipping given-name"
+              required
+              className={inputClassName}
+            />
           </Field>
-        </div>
-        <Field label="Kod pocztowy">
+          <Field label="Nazwisko">
+            <input
+              name={`${DELIVERY_FIELD_PREFIX}last_name`}
+              autoComplete="shipping family-name"
+              required
+              className={inputClassName}
+            />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field label="Firma (opcjonalnie)">
+              <input name={`${DELIVERY_FIELD_PREFIX}company`} autoComplete="shipping organization" className={inputClassName} />
+            </Field>
+          </div>
+          <AddressFields prefix={DELIVERY_FIELD_PREFIX} autoCompleteSection="shipping" savedAddress={null} choosesShippingRates />
+        </fieldset>
+      )}
+    </section>
+  );
+}
+
+type AddressFieldsProps = {
+  prefix: string;
+  autoCompleteSection: "billing" | "shipping";
+  savedAddress: SavedBuyer | null;
+  choosesShippingRates: boolean;
+};
+
+function AddressFields({ prefix, autoCompleteSection, savedAddress, choosesShippingRates }: AddressFieldsProps) {
+  const { chooseShippingCountry } = useCart();
+  const [country, setCountry] = useState(POLAND);
+  const isPolishAddress = country === POLAND;
+
+  function changeCountry(nextCountry: string) {
+    setCountry(nextCountry);
+    if (choosesShippingRates) {
+      chooseShippingCountry(nextCountry);
+    }
+  }
+
+  return (
+    <>
+      <div className="sm:col-span-2">
+        <Field label="Kraj">
+          <select
+            name={`${prefix}country`}
+            value={country}
+            onChange={(event) => changeCountry(event.currentTarget.value)}
+            autoComplete={`${autoCompleteSection} country`}
+            className={inputClassName}
+          >
+            {DELIVERY_COUNTRIES.map((deliveryCountry) => (
+              <option key={deliveryCountry.code} value={deliveryCountry.code}>
+                {deliveryCountry.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <div className="sm:col-span-2">
+        <Field label="Ulica i numer">
           <input
-            name="postcode"
-            defaultValue={savedBuyer.postcode}
-            autoComplete="postal-code"
+            name={`${prefix}street`}
+            defaultValue={savedAddress?.address_1}
+            autoComplete={`${autoCompleteSection} street-address`}
             required
-            pattern={POSTCODE_PATTERN}
-            placeholder="00-000"
             className={inputClassName}
           />
         </Field>
-        <Field label="Miejscowość">
-          <input name="city" defaultValue={savedBuyer.city} autoComplete="address-level2" required className={inputClassName} />
-        </Field>
-      </fieldset>
-    </section>
+      </div>
+      <Field label="Kod pocztowy">
+        <input
+          name={`${prefix}postcode`}
+          defaultValue={savedAddress?.postcode}
+          autoComplete={`${autoCompleteSection} postal-code`}
+          required
+          pattern={isPolishAddress ? POSTCODE_PATTERN : undefined}
+          placeholder={isPolishAddress ? "00-000" : undefined}
+          className={inputClassName}
+        />
+      </Field>
+      <Field label="Miejscowość">
+        <input
+          name={`${prefix}city`}
+          defaultValue={savedAddress?.city}
+          autoComplete={`${autoCompleteSection} address-level2`}
+          required
+          className={inputClassName}
+        />
+      </Field>
+    </>
   );
 }
 
@@ -298,22 +485,39 @@ function OrderSummary({ cart }: { cart: Cart }) {
   const discountGrosze = Number(totals.total_discount) + Number(totals.total_discount_tax);
 
   return (
-    <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 tabular-nums">
-      <dt>Produkty ({cart.items_count} szt.)</dt>
-      <dd className="text-right">{formatGrosze(itemsGrosze)}</dd>
-      <dt>Dostawa</dt>
-      <dd className="text-right">{formatGrosze(shippingGrosze)}</dd>
-      {discountGrosze > 0 && (
-        <>
-          <dt>Rabat</dt>
-          <dd className="text-right">−{formatGrosze(discountGrosze)}</dd>
-        </>
-      )}
-      <div className="col-span-2 mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
-        <dt className="font-semibold">Do zapłaty brutto</dt>
-        <dd className="ml-auto text-title">{formatGrosze(Number(totals.total_price))}</dd>
-      </div>
-    </dl>
+    <>
+      <ul aria-label="Zamawiane produkty" className="grid gap-1 text-small">
+        {cart.items.map((item) => (
+          <li key={item.key} className="flex justify-between gap-2">
+            <span>
+              <span className="font-semibold">{item.name}</span>
+              {item.variation.length > 0 && (
+                <span className="block text-mute">
+                  {item.variation.map((attribute) => `${attribute.attribute}: ${attribute.value}`).join(", ")}
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 tabular-nums">× {item.quantity}</span>
+          </li>
+        ))}
+      </ul>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 tabular-nums">
+        <dt>Produkty ({cart.items_count} szt.)</dt>
+        <dd className="text-right">{formatGrosze(itemsGrosze)}</dd>
+        <dt>Dostawa</dt>
+        <dd className="text-right">{formatGrosze(shippingGrosze)}</dd>
+        {discountGrosze > 0 && (
+          <>
+            <dt>Rabat</dt>
+            <dd className="text-right">−{formatGrosze(discountGrosze)}</dd>
+          </>
+        )}
+        <div className="col-span-2 mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
+          <dt className="font-semibold">Do zapłaty brutto</dt>
+          <dd className="ml-auto text-title">{formatGrosze(Number(totals.total_price))}</dd>
+        </div>
+      </dl>
+    </>
   );
 }
 
@@ -366,18 +570,28 @@ function CouponForm({ appliedCodes }: { appliedCodes: string[] }) {
   );
 }
 
-function orderFromForm(form: FormData, paymentMethod: string, parcelPoint: ParcelPoint | null): OrderRequest {
+function orderFromForm(
+  form: FormData,
+  isDeliveringElsewhere: boolean,
+  paymentMethod: string,
+  parcelPoint: ParcelPoint | null,
+): OrderRequest {
   const text = (name: string) => String(form.get(name)).trim();
+  const addressWithPrefix = (prefix: string): PostalAddress => ({
+    firstName: text(`${prefix}first_name`),
+    lastName: text(`${prefix}last_name`),
+    company: text(`${prefix}company`),
+    street: text(`${prefix}street`),
+    postcode: text(`${prefix}postcode`),
+    city: text(`${prefix}city`),
+    country: text(`${prefix}country`),
+  });
   return {
     email: text("email"),
     phone: text("phone"),
-    firstName: text("first_name"),
-    lastName: text("last_name"),
-    company: text("company"),
+    billing: addressWithPrefix(BILLING_FIELD_PREFIX),
+    deliverTo: isDeliveringElsewhere ? addressWithPrefix(DELIVERY_FIELD_PREFIX) : null,
     taxId: text("tax_id"),
-    street: text("street"),
-    postcode: text("postcode"),
-    city: text("city"),
     customerNote: text("customer_note"),
     paymentMethod,
     parcelPoint,

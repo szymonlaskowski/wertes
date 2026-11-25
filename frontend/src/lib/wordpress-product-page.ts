@@ -1,4 +1,13 @@
 import { cacheLife } from "next/cache";
+import {
+  parseDocuments,
+  parseLinkedVariants,
+  parseNextDelivery,
+  parsePackagingFacts,
+  parseResponsibleParties,
+  parseSizeChartImage,
+  parseVariantExtras,
+} from "./product-page-extras";
 import { parseQuantityDiscountTiers } from "./quantity-discounts";
 import { parseStatedSaleUnit } from "./sale-unit";
 import { getFromWordpress } from "./store-api";
@@ -16,5 +25,14 @@ export async function readWordpressProductPage(productPermalink: string) {
   return {
     quantityDiscountTiers: parseQuantityDiscountTiers(productPageHtml),
     statedSaleUnit: parseStatedSaleUnit(productPageHtml),
+    packagingFacts: parsePackagingFacts(productPageHtml),
+    variantExtras: parseVariantExtras(productPageHtml),
+    nextDelivery: parseNextDelivery(productPageHtml),
+    documents: parseDocuments(productPageHtml),
+    responsibleParties: parseResponsibleParties(productPageHtml),
+    sizeChartImage: parseSizeChartImage(productPageHtml),
+    linkedVariants: parseLinkedVariants(productPageHtml),
   };
 }
+
+export type WordpressProductPage = Awaited<ReturnType<typeof readWordpressProductPage>>;
