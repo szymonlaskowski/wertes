@@ -27,7 +27,9 @@ import {
   Documents,
   LinkedVariants,
   Parameters,
+  ProductProperties,
   PurchasePanel,
+  RatedNorms,
   ResponsibleParties,
   attributeValues,
 } from "./product-details";
@@ -105,9 +107,11 @@ export default async function ProductPage(props: PageProps<"/produkt/[...path]">
         <div className="mt-5 grid items-start gap-6 md:grid-cols-3">
           <div className="grid gap-5">
             <NormMeanings norms={norms} />
+            <RatedNorms ratedNorms={wordpressProductPage.ratedNorms} />
             <Parameters product={product} packaging={wordpressProductPage.packagingFacts} />
           </div>
           <div className="grid gap-5">
+            <ProductProperties properties={wordpressProductPage.productProperties} />
             <Documents documents={wordpressProductPage.documents} />
             <ResponsibleParties parties={wordpressProductPage.responsibleParties} />
           </div>

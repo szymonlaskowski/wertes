@@ -12,6 +12,7 @@ export const CATEGORY_FILTERS = [
   { param: "plec", taxonomy: "pa_plec", title: "Płeć" },
   { param: "przeznaczenie", taxonomy: "pa_przeznaczenie", title: "Przeznaczenie" },
   { param: "norma", taxonomy: "pa_normy", title: "Normy" },
+  { param: "parametr-normy", taxonomy: "pa_parametry_norm", title: "Parametry norm" },
 ] as const;
 
 export type CategoryFilter = (typeof CATEGORY_FILTERS)[number];
@@ -47,6 +48,7 @@ const NO_SELECTED_VALUES: Record<FilterParam, string[]> = {
   plec: [],
   przeznaczenie: [],
   norma: [],
+  "parametr-normy": [],
 };
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -60,6 +62,7 @@ export function readCategoryView(searchParams: SearchParams): CategoryView {
       plec: readSlugs(searchParams.plec),
       przeznaczenie: readSlugs(searchParams.przeznaczenie),
       norma: readSlugs(searchParams.norma),
+      "parametr-normy": readSlugs(searchParams["parametr-normy"]),
     },
     inStockOnly: searchParams[IN_STOCK_PARAM] === IN_STOCK_VALUE,
     price: { fromZloty: readZloty(searchParams[PRICE_FROM_PARAM]), toZloty: readZloty(searchParams[PRICE_TO_PARAM]) },

@@ -11,6 +11,7 @@ export type VariantExtras = { variationId: number; ean: string | null; nextDeliv
 export type ProductDocument = { name: string; url: string };
 export type ResponsibleParty = { role: string; rows: { label: string; value: string }[] };
 export type LinkedVariant = { url: string; image: string; name: string };
+export type RatedNorm = { norm: string; explanation: string | null };
 
 const PARAMETERS_PARAGRAPH = /product-params__content">\s*<p>([\s\S]*?)<\/p>/;
 
@@ -125,7 +126,7 @@ export function parseDocuments(productPageHtml: string): ProductDocument[] {
 }
 
 function documentName(url: string) {
-  const fileName = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
+  const fileName = decodePercentEscapes(url.slice(url.lastIndexOf("/") + 1));
   const withoutExtension = fileName.replace(/\.[a-z0-9]+$/i, "");
   return withoutExtension.replaceAll(/[-_]+/g, " ");
 }
@@ -150,6 +151,49 @@ function responsiblePartyRows(partyBlock: string) {
     rows.push({ label: decodeHtmlEntities(label.trim()), value: decodeHtmlEntities(value.trim()) });
   }
   return rows;
+}
+
+export function parseRatedNorms(productPageHtml: string): RatedNorm[] {
+  const ratedNorms: RatedNorm[] = [];
+  for (const itemHtml of rawpolInfoListItems(productPageHtml, "Normy")) {
+    const [normHtml, explanationHtml] = itemHtml.split("<small>");
+    const norm = decodeHtmlEntities(normHtml.trim());
+    if (explanationHtml === undefined) {
+      ratedNorms.push({ norm, explanation: null });
+      continue;
+    }
+    const explanation = explanationHtml.replace("</small>", "").trim().replace(/^\(/, "").replace(/\)$/, "");
+    ratedNorms.push({ norm, explanation: decodeHtmlEntities(explanation) });
+  }
+  return ratedNorms;
+}
+
+export function parseProductProperties(productPageHtml: string) {
+  const properties: string[] = [];
+  for (const itemHtml of rawpolInfoListItems(productPageHtml, "Właściwości produktu")) {
+    properties.push(decodeHtmlEntities(itemHtml.trim()));
+  }
+  return properties;
+}
+
+function rawpolInfoListItems(productPageHtml: string, listTitle: string) {
+  const infoStart = productPageHtml.indexOf('class="rawpol-info"');
+  const infoEnd = productPageHtml.indexOf("</div>", infoStart);
+  if (infoStart === -1 || infoEnd === -1) {
+    return [];
+  }
+  const infoHtml = productPageHtml.slice(infoStart, infoEnd);
+  const titleStart = infoHtml.indexOf(`>${listTitle}</p>`);
+  const listEnd = infoHtml.indexOf("</ul>", titleStart);
+  if (titleStart === -1 || listEnd === -1) {
+    return [];
+  }
+  const listHtml = infoHtml.slice(titleStart, listEnd);
+  const items: string[] = [];
+  for (const [, itemHtml] of listHtml.matchAll(/<li>([\s\S]*?)<\/li>/g)) {
+    items.push(itemHtml);
+  }
+  return items;
 }
 
 export function parseSizeChartImage(productPageHtml: string) {
@@ -178,7 +222,7 @@ function nameFromProductUrl(url: string) {
   if (slug === undefined) {
     return "";
   }
-  const words = decodeURIComponent(slug).replaceAll("-", " ");
+  const words = decodePercentEscapes(slug).replaceAll("-", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -188,5 +232,16 @@ function sectionStartingAt(productPageHtml: string, marker: string) {
     return null;
   }
   const sectionEnd = productPageHtml.indexOf("</section>", sectionStart);
+  if (sectionEnd === -1) {
+    return null;
+  }
   return productPageHtml.slice(sectionStart, sectionEnd);
+}
+
+function decodePercentEscapes(urlPart: string) {
+  try {
+    return decodeURIComponent(urlPart);
+  } catch {
+    return urlPart;
+  }
 }

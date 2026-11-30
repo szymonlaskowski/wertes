@@ -6,7 +6,13 @@ import { company } from "@/lib/company";
 import type { SaleUnit } from "@/lib/sale-unit";
 import { type Product, listVariationDetails, wordpressUrl } from "@/lib/store-api";
 import { buildVariantPicker } from "@/lib/variations";
-import type { LinkedVariant, PackagingFacts, ProductDocument, ResponsibleParty } from "@/lib/product-page-extras";
+import type {
+  LinkedVariant,
+  PackagingFacts,
+  ProductDocument,
+  RatedNorm,
+  ResponsibleParty,
+} from "@/lib/product-page-extras";
 import type { WordpressProductPage } from "@/lib/wordpress-product-page";
 import { ProductPrice } from "./product-price";
 import { PurchaseForm } from "./purchase-form";
@@ -179,6 +185,47 @@ export function Documents({ documents }: { documents: ProductDocument[] }) {
               {document.name}
             </a>
           </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function RatedNorms({ ratedNorms }: { ratedNorms: RatedNorm[] }) {
+  if (ratedNorms.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="parametry-norm">
+      <h2 id="parametry-norm" className="mb-1 font-semibold">
+        Parametry norm
+      </h2>
+      <ul className="grid gap-1">
+        {ratedNorms.map((ratedNorm) => (
+          <li key={ratedNorm.norm}>
+            <p>{ratedNorm.norm}</p>
+            {ratedNorm.explanation !== null && <p className="text-small text-mute">{ratedNorm.explanation}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function ProductProperties({ properties }: { properties: string[] }) {
+  if (properties.length === 0) {
+    return null;
+  }
+
+  return (
+    <section aria-labelledby="wlasciwosci-produktu">
+      <h2 id="wlasciwosci-produktu" className="mb-1 font-semibold">
+        Właściwości produktu
+      </h2>
+      <ul className="grid gap-1">
+        {properties.map((property) => (
+          <li key={property}>{property}</li>
         ))}
       </ul>
     </section>
