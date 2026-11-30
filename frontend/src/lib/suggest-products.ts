@@ -21,12 +21,10 @@ export async function suggestProducts(untrustedQuery: string) {
 
   let matchingProducts = products;
   let matchingTotal = total;
-  if (exactSkuMatch !== null) {
-    const isSkuMatchListed = products.some((product) => product.id === exactSkuMatch.id);
-    if (!isSkuMatchListed) {
-      matchingProducts = [exactSkuMatch, ...products];
-      matchingTotal = total + 1;
-    }
+  const isUnlistedSkuMatch = exactSkuMatch !== null && !products.some((product) => product.id === exactSkuMatch.id);
+  if (isUnlistedSkuMatch) {
+    matchingProducts = [exactSkuMatch, ...products];
+    matchingTotal = total + 1;
   }
   const suggestions = matchingProducts.slice(0, PRODUCT_SUGGESTIONS).map(productSuggestion);
   return { query, total: matchingTotal, products: suggestions };
