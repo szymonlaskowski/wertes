@@ -27,8 +27,8 @@ Stan na podstawie maila z 23.11 (punkty 1-12).
 ## Co trzeba po stronie WordPressa
 
 - Zdjęcie limitu zapytań (ok. 2 na sekundę) dla adresu IP serwera frontu. Inaczej listy i filtry zwalniają przy ruchu.
-- Odświeżanie cache frontu po zmianie produktu, ceny lub stanu: krótki hook w naszej wtyczce `wertes-headless-checkout`, który powiadamia front.
-- Nowa wersja wtyczki `wertes-headless-checkout` (szukanie po EAN) jest wgrana na staging; przy wdrożeniu trzeba ją wgrać też na produkcję.
+- Przepuszczenie frontu przez JDM Shield. Na część zapytań z serwera frontu (teraz Vercel) hosting odpowiada stroną „Weryfikacja bezpieczeństwa” zamiast strony produktu, więc na karcie produktu znikają EAN, daty dostaw, rabaty ilościowe, dokumenty i tabele rozmiarów. Dotyczy stagingu teraz i produkcji po wdrożeniu.
+- Nowa wersja wtyczki `wertes-headless-checkout` (szukanie po EAN, maile w nowym wyglądzie, zakładanie konta i potwierdzenie zamówienia z nowego sklepu) jest wgrana na staging; przy wdrożeniu trzeba ją wgrać też na produkcję.
 - Znakowanie odzieży: obsługuje je wtyczka `werbes-branding` (opcja, logo, dopłata, załącznik). Żeby działało w nowym koszyku, potrzebujemy jej kodu (edytor plików w panelu jest wyłączony, więc prosimy o paczkę .zip albo dostęp FTP/SSH).
 - InPost Pay: wtyczka `inpost-pay` opiera się na sesji WooCommerce, a nowy koszyk działa bez niej. Potrzebne potwierdzenie od InPost, że headless jest wspierany, i klucze testowe.
 
@@ -45,3 +45,4 @@ Stan na podstawie maila z 23.11 (punkty 1-12).
 2. Łączenie rabatów: czy rabat ilościowy, promocja i kupon mogą się sumować, czy obowiązuje tylko najkorzystniejszy?
 3. Rękawice NITRIX mają w WordPressie podpięte dokumenty innego produktu (RHOTPINK PU RW: deklaracja zgodności i karta produktu). Nowy sklep pokazuje to, co jest w WordPressie, więc trzeba to poprawić w panelu.
 4. Baner na stronie głównej: czy wystarczy ostrzejsze zdjęcie, czy baner ma być niższy, żeby produkty było widać od razu?
+5. Na stagingu 23 produkty mają cenę 0 zł i można je kupić za darmo (m.in. GRAPPE N, YELLOWBEE, B330NVR, TRONA WB). Na wertes.pl mają ceny, więc to pewnie stara kopia danych, ale prosimy sprawdzić, czy import nie zeruje cen.
