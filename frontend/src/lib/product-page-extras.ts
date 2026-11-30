@@ -162,10 +162,18 @@ export function parseRatedNorms(productPageHtml: string): RatedNorm[] {
       ratedNorms.push({ norm, explanation: null });
       continue;
     }
-    const explanation = explanationHtml.replace("</small>", "").trim().replace(/^\(/, "").replace(/\)$/, "");
+    const explanation = withoutParentheses(explanationHtml.replace("</small>", "").trim());
     ratedNorms.push({ norm, explanation: decodeHtmlEntities(explanation) });
   }
   return ratedNorms;
+}
+
+function withoutParentheses(text: string) {
+  const isWrappedInParentheses = text.startsWith("(") && text.endsWith(")");
+  if (!isWrappedInParentheses) {
+    return text;
+  }
+  return text.slice(1, -1);
 }
 
 export function parseProductProperties(productPageHtml: string) {
@@ -178,14 +186,20 @@ export function parseProductProperties(productPageHtml: string) {
 
 function rawpolInfoListItems(productPageHtml: string, listTitle: string) {
   const infoStart = productPageHtml.indexOf('class="rawpol-info"');
+  if (infoStart === -1) {
+    return [];
+  }
   const infoEnd = productPageHtml.indexOf("</div>", infoStart);
-  if (infoStart === -1 || infoEnd === -1) {
+  if (infoEnd === -1) {
     return [];
   }
   const infoHtml = productPageHtml.slice(infoStart, infoEnd);
   const titleStart = infoHtml.indexOf(`>${listTitle}</p>`);
+  if (titleStart === -1) {
+    return [];
+  }
   const listEnd = infoHtml.indexOf("</ul>", titleStart);
-  if (titleStart === -1 || listEnd === -1) {
+  if (listEnd === -1) {
     return [];
   }
   const listHtml = infoHtml.slice(titleStart, listEnd);

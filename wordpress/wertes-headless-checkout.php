@@ -35,6 +35,10 @@ add_filter( 'woocommerce_email_footer_text', 'wertes_email_footer_text' );
 add_filter( 'woocommerce_email_order_items_args', 'wertes_list_email_items_by_code' );
 add_filter( 'woocommerce_email_styles', 'wertes_email_styles' );
 
+function wertes_frontend_url( $path ) {
+	return untrailingslashit( WERTES_FRONTEND_URL ) . $path;
+}
+
 function wertes_frontend_order_confirmation_url( $url, $order ) {
 	$query = http_build_query(
 		array(
@@ -43,18 +47,18 @@ function wertes_frontend_order_confirmation_url( $url, $order ) {
 			'email' => $order->get_billing_email(),
 		)
 	);
-	return untrailingslashit( WERTES_FRONTEND_URL ) . '/zamowienie/?' . $query;
+	return wertes_frontend_url( '/zamowienie/?' . $query );
 }
 
 function wertes_frontend_password_reset_url( $url, $endpoint ) {
 	if ( 'lost-password' !== $endpoint ) {
 		return $url;
 	}
-	return untrailingslashit( WERTES_FRONTEND_URL ) . '/konto/nowe-haslo/';
+	return wertes_frontend_url( '/konto/nowe-haslo/' );
 }
 
 function wertes_frontend_account_url() {
-	return untrailingslashit( WERTES_FRONTEND_URL ) . '/konto/';
+	return wertes_frontend_url( '/konto/' );
 }
 
 function wertes_enable_modern_email_layout() {
@@ -62,7 +66,7 @@ function wertes_enable_modern_email_layout() {
 }
 
 function wertes_email_logo_url() {
-	return untrailingslashit( WERTES_FRONTEND_URL ) . '/mail-logo.png';
+	return wertes_frontend_url( '/mail-logo.png' );
 }
 
 function wertes_frontend_home_url() {
@@ -87,7 +91,7 @@ function wertes_list_email_items_by_code( $args ) {
 }
 
 function wertes_email_styles( $css ) {
-	$tape_url = untrailingslashit( WERTES_FRONTEND_URL ) . '/mail-tape.png';
+	$tape_url = wertes_frontend_url( '/mail-tape.png' );
 	return $css . '
 #inner_wrapper { border-radius: 0; }
 #template_header_image img { width: 132px; }
