@@ -26,6 +26,14 @@ add_action( 'woocommerce_store_api_checkout_order_processed', 'wertes_assign_ord
 add_action( 'rest_api_init', 'wertes_register_account_routes' );
 add_action( 'rest_api_init', 'wertes_register_ean_route' );
 add_filter( 'woocommerce_get_children', 'wertes_list_sold_out_variations_to_frontend', 10, 3 );
+add_filter( 'woocommerce_get_myaccount_page_permalink', 'wertes_frontend_account_url' );
+add_filter( 'pre_option_woocommerce_feature_email_improvements_enabled', 'wertes_enable_modern_email_layout' );
+add_filter( 'pre_option_woocommerce_email_header_image', 'wertes_email_logo_url' );
+add_filter( 'woocommerce_email_header_image_url', 'wertes_frontend_home_url' );
+add_filter( 'woocommerce_email_format_string', 'wertes_name_frontend_in_email_text' );
+add_filter( 'woocommerce_email_footer_text', 'wertes_email_footer_text' );
+add_filter( 'woocommerce_email_order_items_args', 'wertes_list_email_items_by_code' );
+add_filter( 'woocommerce_email_styles', 'wertes_email_styles' );
 
 function wertes_frontend_order_confirmation_url( $url, $order ) {
 	$query = http_build_query(
@@ -43,6 +51,59 @@ function wertes_frontend_password_reset_url( $url, $endpoint ) {
 		return $url;
 	}
 	return untrailingslashit( WERTES_FRONTEND_URL ) . '/konto/nowe-haslo/';
+}
+
+function wertes_frontend_account_url() {
+	return untrailingslashit( WERTES_FRONTEND_URL ) . '/konto/';
+}
+
+function wertes_enable_modern_email_layout() {
+	return 'yes';
+}
+
+function wertes_email_logo_url() {
+	return untrailingslashit( WERTES_FRONTEND_URL ) . '/mail-logo.png';
+}
+
+function wertes_frontend_home_url() {
+	return WERTES_FRONTEND_URL;
+}
+
+function wertes_name_frontend_in_email_text( $text ) {
+	$wordpress_host = wp_parse_url( home_url(), PHP_URL_HOST );
+	$frontend_host  = wp_parse_url( WERTES_FRONTEND_URL, PHP_URL_HOST );
+	return str_replace( $wordpress_host, $frontend_host, $text );
+}
+
+function wertes_email_footer_text() {
+	return '<a href="tel:+48780531108">780 531 108</a> · <a href="mailto:biuro@wertes.pl">biuro@wertes.pl</a> · pon.–pt. 8–16<br>'
+		. 'Wertes Jarosław Kowalczyk · Wiązowa 12, 87-800 Włocławek';
+}
+
+function wertes_list_email_items_by_code( $args ) {
+	$args['show_image'] = false;
+	$args['show_sku']   = true;
+	return $args;
+}
+
+function wertes_email_styles( $css ) {
+	$tape_url = untrailingslashit( WERTES_FRONTEND_URL ) . '/mail-tape.png';
+	return $css . '
+#inner_wrapper { border-radius: 0; }
+#template_header_image img { width: 132px; }
+#body_content_inner, .text, .address-title, .order-item-data, .address { color: #1a1a18; font-family: Barlow, Arial, sans-serif; font-size: 15px; }
+h1 { color: #1a1a18; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-size: 44px; font-weight: 700; letter-spacing: 0; line-height: 95%; text-transform: uppercase; }
+h2 { color: #1a1a18; font-family: Barlow, Arial, sans-serif; font-size: 17px; font-weight: 600; margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #1a1a18; }
+h2.email-order-detail-heading span { color: #55554f; }
+a, h2.email-order-detail-heading span a { color: #1a1a18; }
+.email-order-item-meta { color: #55554f; }
+#body_content .email-order-details .order-totals-total td { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-size: 32px; }
+#body_content .email-order-details .order-totals-total .includes_tax { display: block; white-space: nowrap; font-family: Barlow, Arial, sans-serif; font-size: 13px; font-weight: 400; color: #55554f; }
+#body_content_inner p a.link { display: inline-block; padding: 14px 28px; background-color: #fece00; color: #1a1a18; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-size: 17px; font-weight: 700; text-decoration: none; text-transform: uppercase; }
+.email-additional-content p { text-align: left; }
+#template_footer #credit { border-top: 0; padding: 32px; background: #ffffff url(' . esc_url( $tape_url ) . ') repeat-x 0 0; color: #55554f; font-family: Barlow, Arial, sans-serif; font-size: 13px; text-align: left; }
+#template_footer #credit a { color: #1a1a18; }
+';
 }
 
 function wertes_list_sold_out_variations_to_frontend( $children, $product, $visible_only ) {
@@ -72,6 +133,7 @@ function wertes_register_account_routes() {
 		'/konto/rejestracja'        => array( 'POST', 'wertes_register' ),
 		'/konto/haslo/przypomnienie' => array( 'POST', 'wertes_send_password_reset' ),
 		'/konto/haslo/nowe'         => array( 'POST', 'wertes_set_new_password' ),
+		'/zamowienie'               => array( 'GET', 'wertes_show_placed_order' ),
 	);
 	foreach ( $routes as $path => list( $method, $callback ) ) {
 		register_rest_route(
@@ -160,6 +222,26 @@ function wertes_list_orders() {
 	return wertes_private_response( $summaries );
 }
 
+function wertes_show_placed_order( WP_REST_Request $request ) {
+	$order          = wc_get_order( absint( $request->get_param( 'id' ) ) );
+	$key            = (string) $request->get_param( 'key' );
+	$email          = (string) $request->get_param( 'email' );
+	$is_known_order = $order instanceof WC_Order
+		&& hash_equals( $order->get_order_key(), $key )
+		&& 0 === strcasecmp( $order->get_billing_email(), $email );
+	if ( ! $is_known_order ) {
+		return new WP_Error( 'wertes_unknown_order', 'Nie ma takiego zamówienia.', array( 'status' => 404 ) );
+	}
+	return wertes_private_response(
+		array(
+			'id'            => $order->get_id(),
+			'status'        => $order->get_status(),
+			'paymentMethod' => $order->get_payment_method(),
+			'totals'        => array( 'total_price' => (string) round( (float) $order->get_total() * 100 ) ),
+		)
+	);
+}
+
 function wertes_save_address( WP_REST_Request $request ) {
 	$user_id = wertes_signed_in_user_id();
 	if ( 0 === $user_id ) {
@@ -208,12 +290,20 @@ function wertes_register( WP_REST_Request $request ) {
 	if ( email_exists( $email ) ) {
 		return new WP_Error( 'wertes_email_taken', 'Konto z tym adresem już istnieje. Zaloguj się albo ustaw nowe hasło.', array( 'status' => 409 ) );
 	}
+	if ( true !== $request->get_param( 'termsAccepted' ) ) {
+		return new WP_Error( 'wertes_terms_not_accepted', 'Zaakceptuj regulamin sklepu i politykę prywatności.', array( 'status' => 400 ) );
+	}
+	wertes_pass_terms_consent_to_theme_registration_check();
 	$user_id = wc_create_new_customer( $email );
 	if ( is_wp_error( $user_id ) ) {
 		return new WP_Error( 'wertes_registration_failed', wp_strip_all_tags( $user_id->get_error_message() ), array( 'status' => 400 ) );
 	}
 	wertes_start_session( $user_id );
 	return wertes_private_response( wertes_account_of( $user_id ) );
+}
+
+function wertes_pass_terms_consent_to_theme_registration_check() {
+	$_POST['terms'] = 'on';
 }
 
 function wertes_send_password_reset( WP_REST_Request $request ) {

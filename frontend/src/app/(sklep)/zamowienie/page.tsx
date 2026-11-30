@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Zamówienie", robots: { index: false
 const placedOrder = type({
   id: "number",
   status: "string",
+  paymentMethod: "string",
   totals: { total_price: "string" },
 });
 type PlacedOrder = typeof placedOrder.infer;
@@ -28,6 +29,8 @@ const STATUS_MESSAGES = new Map([
   ["cancelled", "Zamówienie anulowane."],
 ]);
 const ACCEPTED_ORDER_MESSAGE = "Zamówienie przyjęte.";
+const CASH_ON_DELIVERY = "cod";
+const PAY_ON_DELIVERY_MESSAGE = "Kompletujemy zamówienie. Zapłacisz przy odbiorze.";
 
 export default function OrderConfirmationPage(props: PageProps<"/zamowienie">) {
   return (
@@ -81,10 +84,9 @@ async function OrderConfirmation({ searchParams }: { searchParams: PageProps<"/z
 }
 
 async function findOrder(id: string, key: string, email: string) {
-  const params = new URLSearchParams({ key, billing_email: email });
-  const response = await getFromWordpress(`/wp-json/wc/store/v1/order/${id}?${params}`);
-  const isUnknownOrder = response.status === 404 || response.status === 403 || response.status === 401;
-  if (isUnknownOrder) {
+  const params = new URLSearchParams({ id, key, email });
+  const response = await getFromWordpress(`/wp-json/wertes/v1/zamowienie?${params}`);
+  if (response.status === 404) {
     return undefined;
   }
   if (!response.ok) {
@@ -94,6 +96,10 @@ async function findOrder(id: string, key: string, email: string) {
 }
 
 function statusMessage(order: PlacedOrder) {
+  const isAwaitingPaymentOnDelivery = order.status === "processing" && order.paymentMethod === CASH_ON_DELIVERY;
+  if (isAwaitingPaymentOnDelivery) {
+    return PAY_ON_DELIVERY_MESSAGE;
+  }
   const message = STATUS_MESSAGES.get(order.status);
   if (message === undefined) {
     return ACCEPTED_ORDER_MESSAGE;

@@ -55,8 +55,8 @@ export function signIn(login: string, password: string) {
   return postForAccount("/logowanie/", { login, password });
 }
 
-export function register(email: string) {
-  return postForAccount("/rejestracja/", { email });
+export function register(email: string, termsAccepted: boolean) {
+  return postForAccount("/rejestracja/", { email, termsAccepted });
 }
 
 export function saveAddress(changedAddress: Address) {

@@ -86,7 +86,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (account: Account) => vo
   const { isSending, errorMessage, submit } = useAccountForm(onRegistered);
 
   function registerWith(fields: FormData) {
-    return register(String(fields.get("email")));
+    return register(String(fields.get("email")), fields.get("termsAccepted") === "on");
   }
 
   return (
@@ -100,7 +100,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (account: Account) => vo
           <input name="email" type="email" autoComplete="email" required className={inputClassName} />
         </Field>
         <label className="flex items-start gap-1 text-small">
-          <input type="checkbox" required className="mt-0.5 size-2 shrink-0 accent-ink" />
+          <input name="termsAccepted" type="checkbox" required className="mt-0.5 size-2 shrink-0 accent-ink" />
           <span>
             Akceptuję{" "}
             <Link href="/regulamin/" className="link-line">
