@@ -162,9 +162,9 @@ function suggestionsNotInCart(cart: Cart, suggestions: ProductSummary[]) {
 function SuggestionRow({ product, cartUrl }: { product: ProductSummary; cartUrl: string }) {
   const { closeCart } = useCart();
   return (
-    <li className="flex items-center gap-2 py-1">
+    <li className="flex flex-wrap items-center gap-2 py-1">
       <SuggestionThumbnail product={product} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[8rem] flex-1">
         <Link href={toLocalPath(product.permalink)} onClick={closeCart} className="line-clamp-2 text-small font-semibold">
           <span className="link-line">{product.name}</span>
         </Link>

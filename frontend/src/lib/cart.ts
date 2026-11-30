@@ -40,6 +40,7 @@ const cart = type({
   items: cartItem.array(),
   items_count: "number",
   needs_shipping: "boolean",
+  shipping_address: { country: "string" },
   shipping_rates: type({ package_id: "number", shipping_rates: shippingRate.array() }).array(),
   payment_methods: "string[]",
   coupons: type({ code: "string" }).array(),
@@ -102,7 +103,10 @@ export function selectShippingRate(token: string, packageId: number, rateId: str
 }
 
 export function selectShippingCountry(token: string, country: string) {
-  return requestCart("/update-customer/", token, "POST", { shipping_address: { country } });
+  const postcodeValidInEveryCountry = "";
+  return requestCart("/update-customer/", token, "POST", {
+    shipping_address: { country, postcode: postcodeValidInEveryCountry },
+  });
 }
 
 export function applyCoupon(token: string, code: string) {

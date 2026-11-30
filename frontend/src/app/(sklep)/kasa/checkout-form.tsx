@@ -137,7 +137,12 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
   return (
     <form onSubmit={order} className="mt-5 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
       <div className="grid gap-8">
-        <BuyerSection savedBuyer={savedBuyer} isDeliveryAddress={!isDeliveringElsewhere} onAddressChange={setSearchNear} />
+        <BuyerSection
+          savedBuyer={savedBuyer}
+          shippingCountry={cart.shipping_address.country}
+          isDeliveryAddress={!isDeliveringElsewhere}
+          onAddressChange={setSearchNear}
+        />
         <DeliveryAddressSection
           isDeliveringElsewhere={isDeliveringElsewhere}
           onToggle={setIsDeliveringElsewhere}
@@ -227,11 +232,12 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
 
 type BuyerSectionProps = {
   savedBuyer: SavedBuyer;
+  shippingCountry: string;
   isDeliveryAddress: boolean;
   onAddressChange: (address: string) => void;
 };
 
-function BuyerSection({ savedBuyer, isDeliveryAddress, onAddressChange }: BuyerSectionProps) {
+function BuyerSection({ savedBuyer, shippingCountry, isDeliveryAddress, onAddressChange }: BuyerSectionProps) {
   function rememberAddress(event: FormEvent<HTMLFieldSetElement>) {
     if (isDeliveryAddress) {
       onAddressChange(searchableAddress(event.currentTarget, BILLING_FIELD_PREFIX));
@@ -285,6 +291,7 @@ function BuyerSection({ savedBuyer, isDeliveryAddress, onAddressChange }: BuyerS
           prefix={BILLING_FIELD_PREFIX}
           autoCompleteSection="billing"
           savedAddress={savedBuyer}
+          initialCountry={shippingCountry}
           choosesShippingRates={isDeliveryAddress}
         />
       </fieldset>
@@ -370,7 +377,13 @@ function DeliveryAddressSection({ isDeliveringElsewhere, onToggle, onAddressChan
               <input name={`${DELIVERY_FIELD_PREFIX}company`} autoComplete="shipping organization" className={inputClassName} />
             </Field>
           </div>
-          <AddressFields prefix={DELIVERY_FIELD_PREFIX} autoCompleteSection="shipping" savedAddress={null} choosesShippingRates />
+          <AddressFields
+            prefix={DELIVERY_FIELD_PREFIX}
+            autoCompleteSection="shipping"
+            savedAddress={null}
+            initialCountry={POLAND}
+            choosesShippingRates
+          />
         </fieldset>
       )}
     </section>
@@ -381,12 +394,13 @@ type AddressFieldsProps = {
   prefix: string;
   autoCompleteSection: "billing" | "shipping";
   savedAddress: SavedBuyer | null;
+  initialCountry: string;
   choosesShippingRates: boolean;
 };
 
-function AddressFields({ prefix, autoCompleteSection, savedAddress, choosesShippingRates }: AddressFieldsProps) {
+function AddressFields({ prefix, autoCompleteSection, savedAddress, initialCountry, choosesShippingRates }: AddressFieldsProps) {
   const { chooseShippingCountry } = useCart();
-  const [country, setCountry] = useState(POLAND);
+  const [country, setCountry] = useState(initialCountry);
   const isPolishAddress = country === POLAND;
 
   function changeCountry(nextCountry: string) {
