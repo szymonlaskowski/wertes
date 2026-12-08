@@ -269,6 +269,8 @@ export async function findProductBySku(sku: string) {
 
 const EAN_PATTERN = /^\d{8,14}$/;
 const eanMatch = type({ sku: "string" });
+const wordpressError = type({ code: "string" });
+const UNKNOWN_EAN_CODE = "wertes_unknown_ean";
 
 export async function findProductByEan(ean: string) {
   "use cache: remote";
@@ -279,14 +281,24 @@ export async function findProductByEan(ean: string) {
     return null;
   }
   const response = await getFromWordpress(`/wp-json/wertes/v1/ean/${ean}`);
-  if (response.status === 404) {
-    return null;
-  }
   if (!response.ok) {
-    throw new Error(`EAN lookup ${ean} responded with ${response.status}`);
+    const code = await wordpressErrorCode(response);
+    if (code === UNKNOWN_EAN_CODE) {
+      return null;
+    }
+    throw new Error(`EAN lookup ${ean} responded with ${response.status} (code ${code ?? "none"})`);
   }
   const { sku } = eanMatch.assert(await response.json());
   return findProductBySku(sku);
+}
+
+export async function wordpressErrorCode(response: Response) {
+  const body: unknown = await response.json().catch(() => null);
+  const error = wordpressError(body);
+  if (error instanceof type.errors) {
+    return null;
+  }
+  return error.code;
 }
 
 export async function searchProducts(
@@ -431,6 +443,7 @@ export function wordpressUrl(path: string) {
 
 const RATE_LIMIT_RETRIES = 5;
 const RATE_LIMIT_WAIT_MS = 1000;
+const WORDPRESS_TIMEOUT_MS = 10_000;
 
 let previousRequest: Promise<unknown> = Promise.resolve();
 
@@ -452,7 +465,7 @@ export function getFromWordpress(path: string) {
 async function fetchWithRateLimitRetry(path: string) {
   const url = wordpressUrl(path);
   for (let attempt = 0; ; attempt++) {
-    const response = await fetch(url, { signal: new AbortController().signal });
+    const response = await fetch(url, { signal: AbortSignal.timeout(WORDPRESS_TIMEOUT_MS) });
     const isRateLimited = response.status === 429;
     if (!isRateLimited) {
       return response;

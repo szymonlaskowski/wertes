@@ -1,18 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
 import { CartDrawerWithSuggestions } from "@/components/cart/cart-drawer-with-suggestions";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { HelpWidget } from "@/components/help-widget";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { shopOpenGraph, siteUrl } from "@/lib/site-url";
+import { archivo } from "./archivo";
 import "./globals.css";
-
-const archivo = Archivo({
-  variable: "--font-archivo",
-  subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

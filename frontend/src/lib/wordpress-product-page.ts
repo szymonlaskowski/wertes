@@ -20,17 +20,35 @@ export async function readWordpressProductPage(productPermalink: string) {
   "use cache: remote";
 
   const path = new URL(productPermalink).pathname;
-  const response = await getFromWordpress(path);
-  if (!response.ok) {
-    throw new Error(`WordPress ${path} responded with ${response.status}`);
+  const page = await fetchProductPageHtml(path);
+  if (page === null) {
+    cacheLife("minutes");
+    return parseProductPage("");
   }
-  const isHostingBotCheck = response.status === HOSTING_BOT_CHECK_STATUS;
-  if (isHostingBotCheck) {
+  if (page.isHostingBotCheck) {
     cacheLife("minutes");
   } else {
     cacheLife("default");
   }
-  const productPageHtml = await response.text();
+  return parseProductPage(page.html);
+}
+
+async function fetchProductPageHtml(path: string) {
+  try {
+    const response = await getFromWordpress(path);
+    if (!response.ok) {
+      console.error(`Showing ${path} without WordPress page extras, it responded with ${response.status}`);
+      return null;
+    }
+    const isHostingBotCheck = response.status === HOSTING_BOT_CHECK_STATUS;
+    return { html: await response.text(), isHostingBotCheck };
+  } catch (error) {
+    console.error(`Showing ${path} without WordPress page extras`, error);
+    return null;
+  }
+}
+
+function parseProductPage(productPageHtml: string) {
   return {
     quantityDiscountTiers: parseQuantityDiscountTiers(productPageHtml),
     statedSaleUnit: parseStatedSaleUnit(productPageHtml),

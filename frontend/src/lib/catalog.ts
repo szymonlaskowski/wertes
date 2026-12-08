@@ -31,19 +31,18 @@ export function findBySlug(categories: Category[], slug: string) {
   return category;
 }
 
-function findById(categories: Category[], id: number) {
-  const category = categories.find((candidate) => candidate.id === id);
-  if (!category) {
-    throw new Error(`Category ${id} is missing in the Store API`);
-  }
-  return category;
+function findCachedById(categories: Category[], id: number) {
+  return categories.find((candidate) => candidate.id === id);
 }
 
 export function findProductShelf(categories: Category[], productCategoryIds: number[]) {
   const brandsParent = findBySlug(categories, BRANDS_SLUG);
   let shelf: Category | undefined;
   for (const id of productCategoryIds) {
-    const candidate = findById(categories, id);
+    const candidate = findCachedById(categories, id);
+    if (!candidate) {
+      continue;
+    }
     const isBrand = candidate.parent === brandsParent.id;
     if (isBrand) {
       continue;
@@ -59,7 +58,11 @@ export function categoryTrail(categories: Category[], category: Category) {
   const trail = [category];
   let current = category;
   while (current.parent !== 0) {
-    current = findById(categories, current.parent);
+    const parent = findCachedById(categories, current.parent);
+    if (!parent) {
+      break;
+    }
+    current = parent;
     trail.unshift(current);
   }
   return trail;
@@ -102,7 +105,10 @@ export function splitSearchCounts(categories: Category[], counts: SearchCategory
   const brands: CountedCategory[] = [];
 
   for (const { term, count } of counts) {
-    const category = findById(categories, term);
+    const category = findCachedById(categories, term);
+    if (!category) {
+      continue;
+    }
     if (category.parent === brandsParent.id) {
       brands.push({ category, count });
       continue;

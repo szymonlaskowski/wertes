@@ -6,19 +6,19 @@ import { Suspense } from "react";
 import { PageTitle } from "@/components/page-title";
 import { formatGrosze } from "@/lib/cart";
 import { company } from "@/lib/company";
-import { getFromWordpress } from "@/lib/store-api";
+import { getFromWordpress, wordpressErrorCode } from "@/lib/store-api";
 
 export const metadata: Metadata = { title: "Zamówienie", robots: { index: false } };
 
 const placedOrder = type({
-  id: "number",
+  number: "string",
   status: "string",
   paymentMethod: "string",
   totals: { total_price: "string" },
 });
 type PlacedOrder = typeof placedOrder.infer;
 
-const orderLookup = type({ id: "string.digits", key: "string > 0", email: "string.email" });
+const orderLookup = type({ id: "string.digits", key: "string > 0", email: "string > 0" });
 
 const STATUS_MESSAGES = new Map([
   ["pending", "Czekamy na płatność. Jeśli już zapłaciłeś, potwierdzenie przyjdzie e-mailem w ciągu kilku minut."],
@@ -28,6 +28,7 @@ const STATUS_MESSAGES = new Map([
   ["failed", "Płatność nie powiodła się. Zadzwoń do nas, pomożemy dokończyć zamówienie."],
   ["cancelled", "Zamówienie anulowane."],
 ]);
+const UNKNOWN_ORDER_CODE = "wertes_unknown_order";
 const ACCEPTED_ORDER_MESSAGE = "Zamówienie przyjęte.";
 const CASH_ON_DELIVERY = "cod";
 const PAY_ON_DELIVERY_MESSAGE = "Kompletujemy zamówienie. Zapłacisz przy odbiorze.";
@@ -57,7 +58,7 @@ async function OrderConfirmation({ searchParams }: { searchParams: PageProps<"/z
       <PageTitle>Dziękujemy za zamówienie</PageTitle>
       <dl className="mt-5 grid max-w-[68ch] grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <dt className="font-semibold">Numer zamówienia</dt>
-        <dd className="tabular-nums">{order.id}</dd>
+        <dd className="tabular-nums">{order.number}</dd>
         <dt className="font-semibold">Do zapłaty brutto</dt>
         <dd className="tabular-nums">{formatGrosze(Number(order.totals.total_price))}</dd>
         <dt className="font-semibold">Status</dt>
@@ -86,11 +87,12 @@ async function OrderConfirmation({ searchParams }: { searchParams: PageProps<"/z
 async function findOrder(id: string, key: string, email: string) {
   const params = new URLSearchParams({ id, key, email });
   const response = await getFromWordpress(`/wp-json/wertes/v1/zamowienie?${params}`);
-  if (response.status === 404) {
-    return undefined;
-  }
   if (!response.ok) {
-    throw new Error(`WordPress order ${id} responded with ${response.status}`);
+    const code = await wordpressErrorCode(response);
+    if (code === UNKNOWN_ORDER_CODE) {
+      return undefined;
+    }
+    throw new Error(`WordPress order ${id} responded with ${response.status} (code ${code ?? "none"})`);
   }
   return placedOrder.assert(await response.json());
 }

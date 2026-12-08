@@ -4,6 +4,7 @@ import Image from "next/image";
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { inputClassName } from "@/components/field";
 import { type StockLevel, StockDot } from "@/components/stock-dot";
+import { company } from "@/lib/company";
 import type { QuantityDiscountTier } from "@/lib/quantity-discounts";
 import {
   type PickerVariant,
@@ -171,7 +172,14 @@ function variantStockText(variant: PickerVariant) {
   if (variant.nextDelivery !== null) {
     return `brak w magazynie, przewidywana dostawa ${variant.nextDelivery}`;
   }
-  return "brak w magazynie";
+  return (
+    <>
+      brak w magazynie, zapytaj o termin:{" "}
+      <a href={company.phoneHref} className="link-line">
+        {company.phone}
+      </a>
+    </>
+  );
 }
 
 function ChoiceFieldset({

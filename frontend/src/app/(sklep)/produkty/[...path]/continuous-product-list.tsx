@@ -12,8 +12,11 @@ type ContinuousProductListProps = {
   children: ReactNode;
 };
 
-const savedPosition = type({ lastLoadedPage: "number.integer", scrollY: "number" });
-type SavedPosition = typeof savedPosition.infer;
+const POSITION_HISTORY_KEY = "wertesListPosition";
+const historyWithPosition = type({
+  [POSITION_HISTORY_KEY]: { lastLoadedPage: "number.integer", scrollY: "number" },
+});
+type SavedPosition = (typeof historyWithPosition.infer)[typeof POSITION_HISTORY_KEY];
 
 const LOAD_AHEAD_MARGIN = "800px";
 
@@ -59,7 +62,6 @@ export function ContinuousProductList({ categoryId, firstPage, lastPage, pageUrl
       return;
     }
     hasRestoredPositionRef.current = true;
-    sessionStorage.removeItem(positionKey());
     window.scrollTo(0, positionToRestore.scrollY);
   });
 
@@ -97,7 +99,7 @@ export function ContinuousProductList({ categoryId, firstPage, lastPage, pageUrl
 
   function rememberPositionBeforeLeaving() {
     const position: SavedPosition = { lastLoadedPage, scrollY: window.scrollY };
-    sessionStorage.setItem(positionKey(), JSON.stringify(position));
+    window.history.replaceState({ ...window.history.state, [POSITION_HISTORY_KEY]: position }, "");
   }
 
   return (
@@ -127,21 +129,13 @@ export function ContinuousProductList({ categoryId, firstPage, lastPage, pageUrl
   );
 }
 
-function positionKey() {
-  return `lista-produktow:${window.location.pathname}${window.location.search}`;
-}
-
 function readSavedPosition(): SavedPosition | null {
   if (typeof window === "undefined") {
     return null;
   }
-  const saved = sessionStorage.getItem(positionKey());
-  if (saved === null) {
+  const historyState = historyWithPosition(window.history.state);
+  if (historyState instanceof type.errors) {
     return null;
   }
-  const position = savedPosition(JSON.parse(saved));
-  if (position instanceof type.errors) {
-    return null;
-  }
-  return position;
+  return historyState[POSITION_HISTORY_KEY];
 }

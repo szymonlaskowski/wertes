@@ -31,12 +31,9 @@ export async function loadHomeData() {
     listNewestInStock(SHELF_PRODUCTS_WITH_SPARES),
     listOnSaleInStock(SHELF_PRODUCTS_WITH_SPARES),
   ]);
-  const shownProductIds = new Set<number>();
-  for (const product of [...mostChosen, ...ownBrandProducts]) {
-    shownProductIds.add(product.id);
-  }
-  const onSaleNotShownAbove = takeNotShownYet(onSale, shownProductIds);
-  const newArrivalsNotShownAbove = takeNotShownYet(newArrivals, shownProductIds);
+  const shownAbove = [...mostChosen, ...ownBrandProducts];
+  const onSaleNotShownAbove = takeNotShownYet(onSale, shownAbove);
+  const newArrivalsNotShownAbove = takeNotShownYet(newArrivals, [...shownAbove, ...onSaleNotShownAbove]);
 
   return {
     categories,
@@ -57,7 +54,8 @@ export async function loadHomeData() {
 
 export type HomeData = Awaited<ReturnType<typeof loadHomeData>>;
 
-function takeNotShownYet(products: ProductSummary[], shownProductIds: Set<number>) {
+export function takeNotShownYet(products: ProductSummary[], shownAbove: ProductSummary[]) {
+  const shownProductIds = new Set(shownAbove.map((product) => product.id));
   const notShownYet: ProductSummary[] = [];
   for (const product of products) {
     const isFull = notShownYet.length === SHELF_PRODUCTS;

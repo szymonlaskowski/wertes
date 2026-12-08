@@ -60,6 +60,16 @@ test("product shelf is its smallest category that is not a brand, with the trail
   expect(findProductShelf(categories, [7])).toBeUndefined();
 });
 
+test("a category missing from the cached list is skipped, not thrown on", () => {
+  const unknownId = 999;
+  expect(findProductShelf(categories, [unknownId, 5])?.id).toBe(5);
+  const orphan = { ...categories[2], parent: unknownId };
+  expect(categoryTrail(categories, orphan)).toEqual([orphan]);
+  const { shelves, brands } = splitSearchCounts(categories, [{ term: unknownId, count: 1 }]);
+  expect(shelves).toEqual([]);
+  expect(brands).toEqual([]);
+});
+
 test("product count uses the Polish plural form", () => {
   expect(productCountLabel(1)).toBe("1 produkt");
   expect(productCountLabel(4554)).toBe("4554 produkty");

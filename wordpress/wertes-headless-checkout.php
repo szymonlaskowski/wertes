@@ -16,6 +16,12 @@ const WERTES_ACCOUNT_COOKIE        = 'wertes_account';
 const WERTES_ACCOUNT_TOKENS_META   = 'wertes_account_tokens';
 const WERTES_ACCOUNT_LIFETIME_DAYS = 30;
 const WERTES_PASSWORD_MIN_LENGTH   = 8;
+const WERTES_SIGN_IN_ATTEMPTS      = 5;
+const WERTES_SIGN_IN_LOCKOUT       = 15 * MINUTE_IN_SECONDS;
+const WERTES_RESET_LINK_INTERVAL   = 5 * MINUTE_IN_SECONDS;
+const WERTES_REGISTRATIONS_PER_HOUR = 20;
+const WERTES_REGISTRATIONS_KEY     = 'wertes_registrations_this_hour';
+const WERTES_VARIATIONS_IN_PAGE    = 500;
 const WERTES_ORDERS_SHOWN          = 50;
 const WERTES_ADDRESS_FIELDS        = array( 'first_name', 'last_name', 'company', 'nip', 'phone', 'address_1', 'postcode', 'city' );
 const WERTES_REQUIRED_FIELDS       = array( 'first_name', 'last_name', 'phone', 'address_1', 'postcode', 'city' );
@@ -26,6 +32,7 @@ add_action( 'woocommerce_store_api_checkout_order_processed', 'wertes_assign_ord
 add_action( 'rest_api_init', 'wertes_register_account_routes' );
 add_action( 'rest_api_init', 'wertes_register_ean_route' );
 add_filter( 'woocommerce_get_children', 'wertes_list_sold_out_variations_to_frontend', 10, 3 );
+add_filter( 'woocommerce_ajax_variation_threshold', 'wertes_render_every_variation_in_product_page' );
 add_filter( 'woocommerce_get_myaccount_page_permalink', 'wertes_frontend_account_url' );
 add_filter( 'pre_option_woocommerce_feature_email_improvements_enabled', 'wertes_enable_modern_email_layout' );
 add_filter( 'pre_option_woocommerce_email_header_image', 'wertes_email_logo_url' );
@@ -116,6 +123,10 @@ function wertes_list_sold_out_variations_to_frontend( $children, $product, $visi
 		return $children;
 	}
 	return $product->get_children();
+}
+
+function wertes_render_every_variation_in_product_page() {
+	return WERTES_VARIATIONS_IN_PAGE;
 }
 
 function wertes_assign_order_to_signed_in_customer( $order ) {
@@ -239,6 +250,7 @@ function wertes_show_placed_order( WP_REST_Request $request ) {
 	return wertes_private_response(
 		array(
 			'id'            => $order->get_id(),
+			'number'        => $order->get_order_number(),
 			'status'        => $order->get_status(),
 			'paymentMethod' => $order->get_payment_method(),
 			'totals'        => array( 'total_price' => (string) round( (float) $order->get_total() * 100 ) ),
@@ -267,12 +279,42 @@ function wertes_save_address( WP_REST_Request $request ) {
 }
 
 function wertes_sign_in( WP_REST_Request $request ) {
-	$user = wp_authenticate( (string) $request->get_param( 'login' ), (string) $request->get_param( 'password' ) );
+	$login        = (string) $request->get_param( 'login' );
+	$failures_key = wertes_sign_in_failures_key( $login );
+	$failures     = (int) get_transient( $failures_key );
+	if ( $failures >= WERTES_SIGN_IN_ATTEMPTS ) {
+		$message = sprintf( 'Za dużo prób logowania. Spróbuj za %d minut albo ustaw nowe hasło.', WERTES_SIGN_IN_LOCKOUT / MINUTE_IN_SECONDS );
+		return new WP_Error( 'wertes_too_many_sign_ins', $message, array( 'status' => 429 ) );
+	}
+	set_transient( $failures_key, $failures + 1, WERTES_SIGN_IN_LOCKOUT );
+	$user = wp_authenticate( $login, (string) $request->get_param( 'password' ) );
 	if ( is_wp_error( $user ) ) {
 		return new WP_Error( 'wertes_wrong_credentials', 'Nieprawidłowy e-mail albo hasło.', array( 'status' => 401 ) );
 	}
+	delete_transient( $failures_key );
 	wertes_start_session( $user->ID );
 	return wertes_private_response( wertes_account_of( $user->ID ) );
+}
+
+function wertes_sign_in_failures_key( $login ) {
+	$user = wertes_find_user_by_login( $login );
+	if ( false === $user ) {
+		return 'wertes_sign_in_failures_' . md5( strtolower( sanitize_user( $login ) ) );
+	}
+	return wertes_sign_in_failures_key_of_user( $user->ID );
+}
+
+function wertes_sign_in_failures_key_of_user( $user_id ) {
+	return 'wertes_sign_in_failures_' . $user_id;
+}
+
+function wertes_find_user_by_login( $login ) {
+	$normalized_login = sanitize_user( $login );
+	$user             = get_user_by( 'login', $normalized_login );
+	if ( false === $user ) {
+		$user = get_user_by( 'email', $normalized_login );
+	}
+	return $user;
 }
 
 function wertes_sign_out() {
@@ -297,11 +339,16 @@ function wertes_register( WP_REST_Request $request ) {
 	if ( true !== $request->get_param( 'termsAccepted' ) ) {
 		return new WP_Error( 'wertes_terms_not_accepted', 'Zaakceptuj regulamin sklepu i politykę prywatności.', array( 'status' => 400 ) );
 	}
+	$registrations = (int) get_transient( WERTES_REGISTRATIONS_KEY );
+	if ( $registrations >= WERTES_REGISTRATIONS_PER_HOUR ) {
+		return new WP_Error( 'wertes_too_many_registrations', 'Zakładanie kont jest chwilowo wstrzymane. Spróbuj za godzinę albo zamów bez konta.', array( 'status' => 429 ) );
+	}
 	wertes_pass_terms_consent_to_theme_registration_check();
 	$user_id = wc_create_new_customer( $email );
 	if ( is_wp_error( $user_id ) ) {
 		return new WP_Error( 'wertes_registration_failed', wp_strip_all_tags( $user_id->get_error_message() ), array( 'status' => 400 ) );
 	}
+	set_transient( WERTES_REGISTRATIONS_KEY, $registrations + 1, HOUR_IN_SECONDS );
 	wertes_start_session( $user_id );
 	return wertes_private_response( wertes_account_of( $user_id ) );
 }
@@ -311,25 +358,31 @@ function wertes_pass_terms_consent_to_theme_registration_check() {
 }
 
 function wertes_send_password_reset( WP_REST_Request $request ) {
-	$login = sanitize_text_field( (string) $request->get_param( 'login' ) );
-	$user  = get_user_by( 'email', $login );
-	if ( false === $user ) {
-		$user = get_user_by( 'login', $login );
-	}
+	$user = wertes_find_user_by_login( (string) $request->get_param( 'login' ) );
 	if ( false !== $user ) {
-		$key = get_password_reset_key( $user );
-		if ( ! is_wp_error( $key ) ) {
-			WC()->mailer();
-			do_action( 'woocommerce_reset_password_notification', $user->user_login, $key );
-		}
+		wertes_send_reset_link_unless_just_sent( $user );
 	}
 	return wertes_private_response( array( 'sent' => true ) );
+}
+
+function wertes_send_reset_link_unless_just_sent( WP_User $user ) {
+	$just_sent_key = 'wertes_reset_link_sent_' . $user->ID;
+	if ( false !== get_transient( $just_sent_key ) ) {
+		return;
+	}
+	$key = get_password_reset_key( $user );
+	if ( is_wp_error( $key ) ) {
+		return;
+	}
+	set_transient( $just_sent_key, 1, WERTES_RESET_LINK_INTERVAL );
+	WC()->mailer();
+	do_action( 'woocommerce_reset_password_notification', $user->user_login, $key );
 }
 
 function wertes_set_new_password( WP_REST_Request $request ) {
 	$password = (string) $request->get_param( 'password' );
 	if ( strlen( $password ) < WERTES_PASSWORD_MIN_LENGTH ) {
-		return new WP_Error( 'wertes_short_password', 'Hasło musi mieć co najmniej 8 znaków.', array( 'status' => 400 ) );
+		return new WP_Error( 'wertes_short_password', sprintf( 'Hasło musi mieć co najmniej %d znaków.', WERTES_PASSWORD_MIN_LENGTH ), array( 'status' => 400 ) );
 	}
 	$checked_user = check_password_reset_key( (string) $request->get_param( 'key' ), (string) $request->get_param( 'login' ) );
 	if ( is_wp_error( $checked_user ) ) {
@@ -337,6 +390,7 @@ function wertes_set_new_password( WP_REST_Request $request ) {
 	}
 	reset_password( $checked_user, $password );
 	delete_user_meta( $checked_user->ID, WERTES_ACCOUNT_TOKENS_META );
+	delete_transient( wertes_sign_in_failures_key_of_user( $checked_user->ID ) );
 	wertes_start_session( $checked_user->ID );
 	return wertes_private_response( wertes_account_of( $checked_user->ID ) );
 }

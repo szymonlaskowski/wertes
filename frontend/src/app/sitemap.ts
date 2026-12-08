@@ -50,6 +50,10 @@ async function productEntries(sitemapNumber: number) {
     for (const product of products) {
       entries.push({ url: `${siteUrl}${toLocalPath(product.permalink)}` });
     }
+    const isLastProductPage = products.length < PRODUCT_LINKS_PER_PAGE;
+    if (isLastProductPage) {
+      break;
+    }
   }
   return entries;
 }

@@ -16,8 +16,6 @@ export function productDescription(product: Product) {
 }
 
 export function ProductStructuredData({ product, brand }: { product: Product; brand: string }) {
-  const price = Number(product.prices.price) / 10 ** product.prices.currency_minor_unit;
-  const availability = product.is_in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock";
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -26,14 +24,31 @@ export function ProductStructuredData({ product, brand }: { product: Product; br
     description: productDescription(product),
     image: product.images.map((image) => image.src),
     brand: brand ? { "@type": "Brand", name: brand } : undefined,
-    offers: {
-      "@type": "Offer",
-      url: `${siteUrl}${toLocalPath(product.permalink)}`,
-      price: price.toFixed(2),
-      priceCurrency: product.prices.currency_code,
-      availability,
-    },
+    offers: offerFor(product),
   };
   const json = JSON.stringify(structuredData).replace(/</g, "\\u003c");
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />;
+}
+
+export function offerFor(product: Product) {
+  const offer = {
+    url: `${siteUrl}${toLocalPath(product.permalink)}`,
+    priceCurrency: product.prices.currency_code,
+    availability: product.is_in_stock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+  };
+  const variantPrices = product.prices.price_range;
+  if (variantPrices === null) {
+    return { "@type": "Offer", price: formatAmount(product, product.prices.price), ...offer };
+  }
+  return {
+    "@type": "AggregateOffer",
+    lowPrice: formatAmount(product, variantPrices.min_amount),
+    highPrice: formatAmount(product, variantPrices.max_amount),
+    ...offer,
+  };
+}
+
+function formatAmount(product: Product, minorUnitAmount: string) {
+  const amount = Number(minorUnitAmount) / 10 ** product.prices.currency_minor_unit;
+  return amount.toFixed(2);
 }

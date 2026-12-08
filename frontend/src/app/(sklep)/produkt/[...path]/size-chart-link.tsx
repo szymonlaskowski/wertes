@@ -1,3 +1,7 @@
+import Image from "next/image";
+
+const SIZE_CHART_WIDTH = 1600;
+const SIZE_CHART_HEIGHT = 1000;
 const GENERAL_SIZE_CHARTS_PATH = "/tabele-rozmiarow/";
 const POPOVER_ID = "tabela-rozmiarow-produktu";
 
@@ -29,7 +33,15 @@ export function SizeChartLink({ productChartImage }: { productChartImage: string
         >
           Zamknij
         </button>
-        <img src={productChartImage} alt="Tabela rozmiarów tego produktu" loading="lazy" className="w-full" />
+        <Image
+          src={productChartImage}
+          alt="Tabela rozmiarów tego produktu"
+          width={SIZE_CHART_WIDTH}
+          height={SIZE_CHART_HEIGHT}
+          unoptimized
+          referrerPolicy="no-referrer"
+          className="h-auto w-full"
+        />
       </div>
     </>
   );

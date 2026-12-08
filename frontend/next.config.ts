@@ -17,8 +17,20 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
+      { source: "/wp-content/uploads/:path*", destination: `${wordpressUrl}/wp-content/uploads/:path*` },
       { source: `${CART_PROXY_PATH}/:path*`, destination: `${wordpressUrl}/wp-json/wc/store/v1/cart/:path*` },
       { source: `${CHECKOUT_PROXY_PATH}/`, destination: `${wordpressUrl}/wp-json/wc/store/v1/checkout` },
       { source: `${ACCOUNT_PROXY_PATH}/:path*`, destination: `${wordpressUrl}/wp-json/wertes/v1/konto/:path*` },

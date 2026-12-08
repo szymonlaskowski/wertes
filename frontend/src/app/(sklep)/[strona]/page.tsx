@@ -113,7 +113,13 @@ async function loadPage(slug: string) {
   return page;
 }
 
+const WORDPRESS_SLUG = /^[\p{L}\p{N}_%-]+$/u;
+
 async function redirectOldArticleAddress(slug: string) {
+  const couldBeArticle = WORDPRESS_SLUG.test(slug);
+  if (!couldBeArticle) {
+    return;
+  }
   const article = await findArticleBySlug(slug);
   if (article) {
     permanentRedirect(articlePath(article));

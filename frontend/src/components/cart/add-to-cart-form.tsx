@@ -3,6 +3,7 @@
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { cartLineFromForm } from "@/lib/cart";
+import { CONNECTION_ERROR } from "@/lib/connection-error";
 import { type QuantityDiscountOffer, QuantityDiscountTable } from "./quantity-discount-table";
 import { useCart } from "./cart-provider";
 
@@ -30,6 +31,7 @@ export function AddToCartForm({
   const [quantity, setQuantity] = useState(1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const isBlocked = blockedReason !== undefined;
+  const isDisabled = isAdding || isBlocked;
 
   async function addWithoutLeavingThePage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +40,9 @@ export function AddToCartForm({
     try {
       const response = await addLine(line);
       setErrorMessage(response.ok ? null : response.message);
+    } catch (error) {
+      console.error(error);
+      setErrorMessage(CONNECTION_ERROR);
     } finally {
       setIsAdding(false);
     }
@@ -50,14 +55,14 @@ export function AddToCartForm({
       {quantityUnit === null ? (
         <>
           <input type="hidden" name="quantity" value={1} />
-          <SubmitButton isAdding={isAdding} isBlocked={isBlocked} submitLabel={submitLabel} />
+          <SubmitButton isAdding={isAdding} isDisabled={isDisabled} submitLabel={submitLabel} />
         </>
       ) : (
         <QuantityAndSubmit
           unit={quantityUnit}
           onQuantityChange={setQuantity}
           isAdding={isAdding}
-          isBlocked={isBlocked}
+          isDisabled={isDisabled}
           submitLabel={submitLabel}
         />
       )}
@@ -78,11 +83,11 @@ type QuantityAndSubmitProps = {
   unit: string;
   onQuantityChange: (quantity: number) => void;
   isAdding: boolean;
-  isBlocked: boolean;
+  isDisabled: boolean;
   submitLabel: ReactNode;
 };
 
-function QuantityAndSubmit({ unit, onQuantityChange, isAdding, isBlocked, submitLabel }: QuantityAndSubmitProps) {
+function QuantityAndSubmit({ unit, onQuantityChange, isAdding, isDisabled, submitLabel }: QuantityAndSubmitProps) {
   const quantityRef = useRef<HTMLInputElement>(null);
 
   function reportQuantity(quantityInput: HTMLInputElement) {
@@ -132,15 +137,15 @@ function QuantityAndSubmit({ unit, onQuantityChange, isAdding, isBlocked, submit
             +
           </button>
         </div>
-        <SubmitButton isAdding={isAdding} isBlocked={isBlocked} submitLabel={submitLabel} />
+        <SubmitButton isAdding={isAdding} isDisabled={isDisabled} submitLabel={submitLabel} />
       </div>
     </div>
   );
 }
 
-function SubmitButton({ isAdding, isBlocked, submitLabel }: { isAdding: boolean; isBlocked: boolean; submitLabel: ReactNode }) {
+function SubmitButton({ isAdding, isDisabled, submitLabel }: { isAdding: boolean; isDisabled: boolean; submitLabel: ReactNode }) {
   return (
-    <Button variant="primary" type="submit" disabled={isAdding || isBlocked}>
+    <Button variant="primary" type="submit" disabled={isDisabled}>
       {isAdding ? "Dodaję…" : submitLabel}
     </Button>
   );

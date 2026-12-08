@@ -88,7 +88,7 @@ export function articleExcerpt(article: Article) {
 }
 
 function withoutLeadingHeadings(excerpt: string, title: string) {
-  const headings = [...EXCERPT_LEADING_HEADINGS, title];
+  const headings = [...EXCERPT_LEADING_HEADINGS, title].filter((heading) => heading !== "");
   let remaining = excerpt.trim();
   let leadingHeading = headings.find((heading) => remaining.startsWith(heading));
   while (leadingHeading !== undefined) {

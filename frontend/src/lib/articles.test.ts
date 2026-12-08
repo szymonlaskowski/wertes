@@ -45,3 +45,13 @@ test("excerpt skips the repeated title and the table of contents headings", () =
   };
   expect(articleExcerpt(article)).toBe("Współczesny przemysł budowlany…");
 });
+
+test("excerpt of a post without a title still ends", () => {
+  const article = {
+    date: "2024-10-28T10:00:00",
+    slug: "bez-tytulu",
+    title: { rendered: "" },
+    excerpt: { rendered: "<p>Treść wpisu</p>" },
+  };
+  expect(articleExcerpt(article)).toBe("Treść wpisu");
+});

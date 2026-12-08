@@ -117,6 +117,8 @@ export function removeCoupon(token: string, code: string) {
   return requestCart("/remove-coupon/", token, "POST", { code });
 }
 
+const CART_TIMEOUT_MS = 10_000;
+
 async function requestCart(
   path: string,
   token: string | null,
@@ -131,6 +133,7 @@ async function requestCart(
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(CART_TIMEOUT_MS),
   });
   const responseBody: unknown = await response.json();
   if (!response.ok) {

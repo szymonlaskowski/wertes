@@ -14,6 +14,7 @@ import {
   type OrderRequest,
   PARCEL_POINT_OPERATOR_BY_SHIPPING_INSTANCE,
   type ParcelPoint,
+  type PlaceOrderResult,
   POLAND,
   type PostalAddress,
   SUPPORTED_PAYMENT_METHODS,
@@ -36,13 +37,13 @@ const NO_SAVED_BUYER = {
 type SavedBuyer = typeof NO_SAVED_BUYER;
 
 export function CheckoutForm() {
-  const { cart, isLoadingStoredCart } = useCart();
+  const { cart, isLoadingStoredCart, errorMessage } = useCart();
   const [savedAccount, setSavedAccount] = useState<Account | null>(null);
   const [isLoadingAccount, setIsLoadingAccount] = useState(true);
 
   useEffect(() => {
     readAccount()
-      .then(setSavedAccount)
+      .then(setSavedAccount, (error: unknown) => console.error(error))
       .finally(() => setIsLoadingAccount(false));
   }, []);
 
@@ -50,6 +51,13 @@ export function CheckoutForm() {
     return (
       <p role="status" className="mt-5">
         Wczytuję koszyk…
+      </p>
+    );
+  }
+  if (cart === null && errorMessage !== null) {
+    return (
+      <p role="alert" className="mt-5 font-semibold">
+        {errorMessage}
       </p>
     );
   }
@@ -98,15 +106,19 @@ function addressLine(buyer: SavedBuyer) {
 }
 
 function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuyer }) {
-  const { isUpdating, errorMessage, submitOrder } = useCart();
+  const { isUpdating, errorMessage, submitOrder, chooseShippingCountry } = useCart();
   const [pickedPoint, setPickedPoint] = useState<{
     operator: string;
     point: ParcelPoint;
   } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [searchNear, setSearchNear] = useState(() => addressLine(savedBuyer));
+  const [billingAddress, setBillingAddress] = useState(() => addressLine(savedBuyer));
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [billingCountry, setBillingCountry] = useState(cart.shipping_address.country);
+  const [deliveryCountry, setDeliveryCountry] = useState(POLAND);
   const [isDeliveringElsewhere, setIsDeliveringElsewhere] = useState(false);
+  const searchNear = isDeliveringElsewhere ? deliveryAddress : billingAddress;
 
   const shippingPackage = cart.shipping_rates.at(0);
   const selectedRate = shippingPackage?.shipping_rates.find((rate) => rate.selected);
@@ -126,7 +138,16 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
     }
     setSubmitError(null);
     const orderRequest = orderFromForm(new FormData(event.currentTarget), isDeliveringElsewhere, paymentMethod, parcelPoint);
-    const result = await submitOrder(orderRequest);
+    let result: PlaceOrderResult;
+    try {
+      result = await submitOrder(orderRequest);
+    } catch (error) {
+      console.error(error);
+      setSubmitError(
+        `Nie wiemy, czy zamówienie dotarło. Sprawdź skrzynkę e-mail, zanim złożysz je ponownie, albo zadzwoń: ${company.phone}.`,
+      );
+      return;
+    }
     if (!result.ok) {
       setSubmitError(result.message);
       return;
@@ -134,19 +155,58 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
     window.location.assign(result.redirectUrl);
   }
 
+  function changeBillingCountry(country: string) {
+    const previousCountry = billingCountry;
+    setBillingCountry(country);
+    if (isDeliveringElsewhere) {
+      return;
+    }
+    chooseShippingCountry(country).then((isChosen) => {
+      if (!isChosen) {
+        setBillingCountry((current) => (current === country ? previousCountry : current));
+      }
+    });
+  }
+
+  function changeDeliveryCountry(country: string) {
+    const previousCountry = deliveryCountry;
+    setDeliveryCountry(country);
+    chooseShippingCountry(country).then((isChosen) => {
+      if (!isChosen) {
+        setDeliveryCountry((current) => (current === country ? previousCountry : current));
+      }
+    });
+  }
+
+  function toggleDeliveringElsewhere(isDeliveringElsewhereNow: boolean) {
+    setIsDeliveringElsewhere(isDeliveringElsewhereNow);
+    if (isDeliveringElsewhereNow) {
+      setDeliveryCountry(POLAND);
+      setDeliveryAddress("");
+    }
+    const shippingCountry = isDeliveringElsewhereNow ? POLAND : billingCountry;
+    chooseShippingCountry(shippingCountry).then((isChosen) => {
+      if (!isChosen) {
+        setIsDeliveringElsewhere(!isDeliveringElsewhereNow);
+      }
+    });
+  }
+
   return (
     <form onSubmit={order} className="mt-5 grid items-start gap-8 lg:grid-cols-[1fr_400px]">
       <div className="grid gap-8">
         <BuyerSection
           savedBuyer={savedBuyer}
-          shippingCountry={cart.shipping_address.country}
-          isDeliveryAddress={!isDeliveringElsewhere}
-          onAddressChange={setSearchNear}
+          country={billingCountry}
+          onCountryChange={changeBillingCountry}
+          onAddressChange={setBillingAddress}
         />
         <DeliveryAddressSection
           isDeliveringElsewhere={isDeliveringElsewhere}
-          onToggle={setIsDeliveringElsewhere}
-          onAddressChange={setSearchNear}
+          onToggle={toggleDeliveringElsewhere}
+          country={deliveryCountry}
+          onCountryChange={changeDeliveryCountry}
+          onAddressChange={setDeliveryAddress}
         />
         <section aria-labelledby="dostawa" className="grid gap-2">
           <h2 id="dostawa" className="font-semibold">
@@ -232,16 +292,14 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
 
 type BuyerSectionProps = {
   savedBuyer: SavedBuyer;
-  shippingCountry: string;
-  isDeliveryAddress: boolean;
+  country: string;
+  onCountryChange: (country: string) => void;
   onAddressChange: (address: string) => void;
 };
 
-function BuyerSection({ savedBuyer, shippingCountry, isDeliveryAddress, onAddressChange }: BuyerSectionProps) {
+function BuyerSection({ savedBuyer, country, onCountryChange, onAddressChange }: BuyerSectionProps) {
   function rememberAddress(event: FormEvent<HTMLFieldSetElement>) {
-    if (isDeliveryAddress) {
-      onAddressChange(searchableAddress(event.currentTarget, BILLING_FIELD_PREFIX));
-    }
+    onAddressChange(searchableAddress(event.currentTarget, BILLING_FIELD_PREFIX));
   }
 
   return (
@@ -291,8 +349,8 @@ function BuyerSection({ savedBuyer, shippingCountry, isDeliveryAddress, onAddres
           prefix={BILLING_FIELD_PREFIX}
           autoCompleteSection="billing"
           savedAddress={savedBuyer}
-          initialCountry={shippingCountry}
-          choosesShippingRates={isDeliveryAddress}
+          country={country}
+          onCountryChange={onCountryChange}
         />
       </fieldset>
     </section>
@@ -311,41 +369,34 @@ function searchableAddress(fieldset: HTMLFieldSetElement, prefix: string) {
 
 function inputValue(fieldset: HTMLFieldSetElement, name: string) {
   const input = fieldset.elements.namedItem(name);
-  if (input instanceof HTMLInputElement) {
-    return input.value;
+  if (!(input instanceof HTMLInputElement)) {
+    throw new Error(`Checkout field ${name} is missing`);
   }
-  return "";
+  return input.value;
 }
 
 type DeliveryAddressSectionProps = {
   isDeliveringElsewhere: boolean;
   onToggle: (isDeliveringElsewhere: boolean) => void;
+  country: string;
+  onCountryChange: (country: string) => void;
   onAddressChange: (address: string) => void;
 };
 
-function DeliveryAddressSection({ isDeliveringElsewhere, onToggle, onAddressChange }: DeliveryAddressSectionProps) {
-  const { chooseShippingCountry } = useCart();
-
-  function toggle(checkbox: HTMLInputElement) {
-    const isDeliveringElsewhereNow = checkbox.checked;
-    onToggle(isDeliveringElsewhereNow);
-    if (isDeliveringElsewhereNow) {
-      chooseShippingCountry(POLAND);
-      return;
-    }
-    const billingCountry = checkbox.form?.elements.namedItem(`${BILLING_FIELD_PREFIX}country`);
-    if (billingCountry instanceof HTMLSelectElement) {
-      chooseShippingCountry(billingCountry.value);
-    }
-  }
-
+function DeliveryAddressSection({
+  isDeliveringElsewhere,
+  onToggle,
+  country,
+  onCountryChange,
+  onAddressChange,
+}: DeliveryAddressSectionProps) {
   return (
     <section aria-label="Adres dostawy" className="grid gap-2">
       <label className="flex items-center gap-1 font-semibold">
         <input
           type="checkbox"
           checked={isDeliveringElsewhere}
-          onChange={(event) => toggle(event.currentTarget)}
+          onChange={(event) => onToggle(event.currentTarget.checked)}
           className="size-2 shrink-0 accent-ink"
         />
         Wyślij na inny adres niż adres do faktury
@@ -381,8 +432,8 @@ function DeliveryAddressSection({ isDeliveringElsewhere, onToggle, onAddressChan
             prefix={DELIVERY_FIELD_PREFIX}
             autoCompleteSection="shipping"
             savedAddress={null}
-            initialCountry={POLAND}
-            choosesShippingRates
+            country={country}
+            onCountryChange={onCountryChange}
           />
         </fieldset>
       )}
@@ -394,21 +445,12 @@ type AddressFieldsProps = {
   prefix: string;
   autoCompleteSection: "billing" | "shipping";
   savedAddress: SavedBuyer | null;
-  initialCountry: string;
-  choosesShippingRates: boolean;
+  country: string;
+  onCountryChange: (country: string) => void;
 };
 
-function AddressFields({ prefix, autoCompleteSection, savedAddress, initialCountry, choosesShippingRates }: AddressFieldsProps) {
-  const { chooseShippingCountry } = useCart();
-  const [country, setCountry] = useState(initialCountry);
+function AddressFields({ prefix, autoCompleteSection, savedAddress, country, onCountryChange }: AddressFieldsProps) {
   const isPolishAddress = country === POLAND;
-
-  function changeCountry(nextCountry: string) {
-    setCountry(nextCountry);
-    if (choosesShippingRates) {
-      chooseShippingCountry(nextCountry);
-    }
-  }
 
   return (
     <>
@@ -417,7 +459,7 @@ function AddressFields({ prefix, autoCompleteSection, savedAddress, initialCount
           <select
             name={`${prefix}country`}
             value={country}
-            onChange={(event) => changeCountry(event.currentTarget.value)}
+            onChange={(event) => onCountryChange(event.currentTarget.value)}
             autoComplete={`${autoCompleteSection} country`}
             className={inputClassName}
           >
@@ -548,8 +590,10 @@ function CouponForm({ appliedCodes }: { appliedCodes: string[] }) {
     if (trimmedCode === "") {
       return;
     }
-    await addCoupon(trimmedCode);
-    setCode("");
+    const isApplied = await addCoupon(trimmedCode);
+    if (isApplied) {
+      setCode("");
+    }
   }
 
   return (

@@ -66,11 +66,17 @@ export function CartDrawer({ suggestions, cartUrl }: CartDrawerProps) {
 }
 
 function EmptyCart() {
-  const { closeCart } = useCart();
+  const { errorMessage, closeCart } = useCart();
 
   return (
     <div className="px-3">
-      <p>Koszyk jest pusty.</p>
+      {errorMessage === null ? (
+        <p>Koszyk jest pusty.</p>
+      ) : (
+        <p role="alert" className="font-semibold">
+          {errorMessage}
+        </p>
+      )}
       <p className="mt-2">
         <Button variant="secondary" type="button" onClick={closeCart}>
           Wróć do zakupów
@@ -271,7 +277,11 @@ function QuantityInput({ item }: { item: CartItem }) {
       return;
     }
     if (typedQuantity !== item.quantity) {
-      changeQuantity(item.key, typedQuantity);
+      changeQuantity(item.key, typedQuantity).then((isChanged) => {
+        if (!isChanged) {
+          input.value = String(item.quantity);
+        }
+      });
     }
   }
 

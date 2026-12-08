@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   addCartLine,
   applyCoupon,
@@ -15,6 +15,7 @@ import {
   selectShippingRate,
 } from "@/lib/cart";
 import { type OrderRequest, placeOrder, type PlaceOrderResult } from "@/lib/checkout";
+import { CONNECTION_ERROR } from "@/lib/connection-error";
 
 const CART_TOKEN_KEY = "wertes-cart-token";
 
@@ -27,12 +28,12 @@ type CartContextValue = {
   openCart: () => void;
   closeCart: () => void;
   addLine: (line: CartLine) => Promise<CartResponse>;
-  changeQuantity: (key: string, quantity: number) => Promise<void>;
-  removeItem: (key: string) => Promise<void>;
-  chooseShippingRate: (packageId: number, rateId: string) => Promise<void>;
-  chooseShippingCountry: (country: string) => Promise<void>;
-  addCoupon: (code: string) => Promise<void>;
-  dropCoupon: (code: string) => Promise<void>;
+  changeQuantity: (key: string, quantity: number) => Promise<boolean>;
+  removeItem: (key: string) => Promise<boolean>;
+  chooseShippingRate: (packageId: number, rateId: string) => Promise<boolean>;
+  chooseShippingCountry: (country: string) => Promise<boolean>;
+  addCoupon: (code: string) => Promise<boolean>;
+  dropCoupon: (code: string) => Promise<boolean>;
   submitOrder: (order: OrderRequest) => Promise<PlaceOrderResult>;
 };
 
@@ -45,15 +46,39 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const storedCartLoad = useRef<Promise<string | null> | null>(null);
+  const startingCartToken = useRef<Promise<string> | null>(null);
+
+  const startLoadingStoredCart = useEffectEvent(() => {
+    storedCartLoad.current = loadStoredCart();
+  });
 
   useEffect(() => {
-    readStoredCart().then((response) => {
-      if (response !== null) {
-        applyResponse(response);
-      }
-      setIsLoadingStoredCart(false);
-    });
+    startLoadingStoredCart();
   }, []);
+
+  async function loadStoredCart() {
+    const storedToken = localStorage.getItem(CART_TOKEN_KEY);
+    try {
+      if (storedToken === null) {
+        return null;
+      }
+      const response = await readCart(storedToken);
+      if (!response.ok) {
+        localStorage.removeItem(CART_TOKEN_KEY);
+        return null;
+      }
+      applyResponse(response);
+      return response.token;
+    } catch (error) {
+      console.error(error);
+      setToken(storedToken);
+      setErrorMessage(CONNECTION_ERROR);
+      return storedToken;
+    } finally {
+      setIsLoadingStoredCart(false);
+    }
+  }
 
   function applyResponse(response: CartResponse) {
     if (!response.ok) {
@@ -70,11 +95,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (token !== null) {
       return token;
     }
-    const emptyCart = await readCart(null);
-    if (!emptyCart.ok) {
-      throw new Error(`Store API refused to start a cart: ${emptyCart.message}`);
+    const storedToken = await storedCartLoad.current;
+    if (storedToken !== null) {
+      return storedToken;
     }
-    return emptyCart.token;
+    if (startingCartToken.current === null) {
+      startingCartToken.current = startEmptyCart().catch((error: unknown) => {
+        startingCartToken.current = null;
+        throw error;
+      });
+    }
+    return startingCartToken.current;
   }
 
   async function addLine(line: CartLine) {
@@ -88,11 +119,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   async function updateWith(request: (currentToken: string) => Promise<CartResponse>) {
     if (token === null) {
-      return;
+      return false;
     }
     setIsUpdating(true);
     try {
-      applyResponse(await request(token));
+      const response = await request(token);
+      applyResponse(response);
+      return response.ok;
+    } catch (error) {
+      console.error(error);
+      setErrorMessage(CONNECTION_ERROR);
+      return false;
     } finally {
       setIsUpdating(false);
     }
@@ -141,10 +178,10 @@ export function useCart() {
   return cartContext;
 }
 
-async function readStoredCart() {
-  const storedToken = localStorage.getItem(CART_TOKEN_KEY);
-  if (storedToken === null) {
-    return null;
+async function startEmptyCart() {
+  const emptyCart = await readCart(null);
+  if (!emptyCart.ok) {
+    throw new Error(`Store API refused to start a cart: ${emptyCart.message}`);
   }
-  return readCart(storedToken);
+  return emptyCart.token;
 }

@@ -225,7 +225,10 @@ export function parseLinkedVariants(productPageHtml: string): LinkedVariant[] {
   }
   const variants: LinkedVariant[] = [];
   for (const [, url, image] of section.matchAll(/<a class="d-block" href="([^"]+)">[\s\S]*?<img[^>]*src="([^"]+)"/g)) {
-    variants.push({ url, image, name: nameFromProductUrl(url) });
+    const name = nameFromProductUrl(url);
+    if (name !== null) {
+      variants.push({ url, image, name });
+    }
   }
   return variants;
 }
@@ -234,7 +237,7 @@ function nameFromProductUrl(url: string) {
   const pathSegments = new URL(url).pathname.split("/").filter((segment) => segment !== "");
   const slug = pathSegments.at(-1);
   if (slug === undefined) {
-    return "";
+    return null;
   }
   const words = decodePercentEscapes(slug).replaceAll("-", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);

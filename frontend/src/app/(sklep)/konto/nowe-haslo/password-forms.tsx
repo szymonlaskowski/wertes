@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { Button } from "@/components/button";
 import { Field, inputClassName } from "@/components/field";
 import { sendPasswordReset, setNewPassword } from "@/lib/account";
+import { CONNECTION_ERROR } from "@/lib/connection-error";
 import { FormError, useAccountForm } from "../account-form";
 
 const PASSWORD_MIN_LENGTH = 8;
@@ -56,12 +57,20 @@ function SetPasswordForm({ login, resetKey }: { login: string; resetKey: string 
 function RequestLinkForm() {
   const [isSending, setIsSending] = useState(false);
   const [isSent, setIsSent] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function requestLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSending(true);
-    await sendPasswordReset(String(new FormData(event.currentTarget).get("login")));
-    setIsSending(false);
+    try {
+      await sendPasswordReset(String(new FormData(event.currentTarget).get("login")));
+    } catch (error) {
+      console.error(error);
+      setErrorMessage(CONNECTION_ERROR);
+      return;
+    } finally {
+      setIsSending(false);
+    }
     setIsSent(true);
   }
 
@@ -78,6 +87,7 @@ function RequestLinkForm() {
       <Field label="E-mail albo nazwa użytkownika">
         <input name="login" autoComplete="username" required className={inputClassName} />
       </Field>
+      <FormError message={errorMessage} />
       <div>
         <Button variant="primary" type="submit" disabled={isSending}>
           Wyślij link

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { isLiveShop, siteUrl } from "@/lib/site-url";
 import { generateSitemaps } from "./sitemap";
 
-const PRIVATE_PATHS = ["/kasa/", "/konto/", "/zamowienie/", "/szukaj/", "/podglad/", "/sklep-api/"];
+const PRIVATE_PATHS = ["/kasa/", "/konto/", "/zamowienie/", "/szukaj/", "/sklep-api/"];
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   if (!isLiveShop) {

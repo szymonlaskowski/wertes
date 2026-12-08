@@ -6,6 +6,7 @@ import { Button } from "@/components/button";
 import { Field, inputClassName } from "@/components/field";
 import { type Account, type Address, listOrders, type OrderSummary, saveAddress, signOut } from "@/lib/account";
 import { formatGrosze } from "@/lib/cart";
+import { CONNECTION_ERROR } from "@/lib/connection-error";
 import { FormError, useAccountForm } from "./account-form";
 
 const POSTCODE_PATTERN = "[0-9]{2}-[0-9]{3}";
@@ -17,8 +18,16 @@ type AccountDashboardProps = {
 };
 
 export function AccountDashboard({ account, onAccountChange, onSignedOut }: AccountDashboardProps) {
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
   async function signOutAndForget() {
-    await signOut();
+    try {
+      await signOut();
+    } catch (error) {
+      console.error(error);
+      setSignOutError(CONNECTION_ERROR);
+      return;
+    }
     onSignedOut();
   }
 
@@ -32,6 +41,7 @@ export function AccountDashboard({ account, onAccountChange, onSignedOut }: Acco
           Wyloguj
         </button>
       </p>
+      <FormError message={signOutError} />
       <div className="mt-5 grid items-start gap-8 lg:grid-cols-2">
         <Orders />
         <AddressForm address={account.address} onSaved={onAccountChange} />
@@ -42,9 +52,13 @@ export function AccountDashboard({ account, onAccountChange, onSignedOut }: Acco
 
 function Orders() {
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
-    listOrders().then(setOrders);
+    listOrders().then(setOrders, (error: unknown) => {
+      console.error(error);
+      setLoadFailed(true);
+    });
   }, []);
 
   return (
@@ -52,7 +66,11 @@ function Orders() {
       <h2 id="zamowienia" className="font-semibold">
         Zamówienia
       </h2>
-      <OrderTable orders={orders} />
+      {loadFailed ? (
+        <p role="alert">Nie udało się wczytać zamówień. Odśwież stronę albo zaloguj się ponownie.</p>
+      ) : (
+        <OrderTable orders={orders} />
+      )}
     </section>
   );
 }
