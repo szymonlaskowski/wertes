@@ -16,7 +16,7 @@ export default function SizeTablesPage() {
             <li key={table.slug}>
               <Link
                 href={`/${table.slug}/`}
-                className="flex min-h-24 flex-col justify-between chamfer-tile bg-surface p-3 transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink active:scale-[0.98] motion-reduce:transition-none md:min-h-36"
+                className="flex min-h-24 flex-col justify-between bg-surface p-3 transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-ink/10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink active:scale-[0.98] motion-reduce:transition-none md:min-h-36"
               >
                 <span className="text-title">{table.brand}</span>
                 <span>

@@ -1,5 +1,8 @@
 export type QuantityDiscountTier = { fromQuantity: number; percentOff: number };
 
+const FULL_PRICE_PERCENT = 100;
+const GROSZE_PER_ZLOTY = 100;
+
 export function parseQuantityDiscountTiers(productPageHtml: string) {
   const tableStart = productPageHtml.indexOf("plugify_tbl_row");
   if (tableStart === -1) {
@@ -27,5 +30,7 @@ export function findActiveTier(tiers: QuantityDiscountTier[], quantity: number) 
 }
 
 export function discountedAmount(amount: number, percentOff: number) {
-  return Math.round(amount * (100 - percentOff)) / 100;
+  const percentStillPaid = FULL_PRICE_PERCENT - percentOff;
+  const discountedGrosze = Math.round(amount * percentStillPaid * (GROSZE_PER_ZLOTY / FULL_PRICE_PERCENT));
+  return discountedGrosze / GROSZE_PER_ZLOTY;
 }

@@ -35,8 +35,7 @@ type ClaimPanelProps = { title: string; lede: string; buttonLabel: string; formU
 
 function ClaimPanel({ title, lede, buttonLabel, formUrl, children }: ClaimPanelProps) {
   return (
-    <section aria-label={buttonLabel} className="chamfer-tile bg-ink text-paper">
-      <div aria-hidden className="hazard-tape h-1" />
+    <section aria-label={buttonLabel} className="bg-ink text-paper">
       <div className="p-3">
         <p className="text-title text-accent">{title}</p>
         <p className="mt-2">{lede}</p>

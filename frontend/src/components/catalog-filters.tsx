@@ -236,7 +236,7 @@ export function SelectedFilters({ viewUrl, view, facets }: SelectedFiltersProps)
           <Link
             href={chip.href}
             {...filterLinkProps}
-            className="inline-flex items-center gap-1 bg-ink px-1.5 py-0.5 text-small text-paper transition-colors duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-accent mouse:hover:text-ink motion-reduce:transition-none"
+            className="inline-flex items-center gap-1 bg-ink px-1.5 py-0.5 text-small text-paper transition-colors duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-ink/80 motion-reduce:transition-none"
           >
             <span className="sr-only">Usuń filtr: </span>
             {chip.label}

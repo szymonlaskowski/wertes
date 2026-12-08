@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { CartDrawerWithSuggestions } from "@/components/cart/cart-drawer-with-suggestions";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { HelpWidget } from "@/components/help-widget";
@@ -8,16 +8,10 @@ import { SiteHeader } from "@/components/site-header";
 import { shopOpenGraph, siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
-const barlow = Barlow({
-  variable: "--font-barlow",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "600", "700"],
-});
-
-const barlowCondensed = Barlow_Condensed({
-  variable: "--font-barlow-condensed",
-  subsets: ["latin", "latin-ext"],
-  weight: ["800"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
@@ -28,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1a1a18",
+  themeColor: "#111110",
 };
 
 const stylesWithoutJavaScript = `
@@ -59,7 +53,7 @@ const stylesWithoutJavaScript = `
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pl" data-scroll-behavior="smooth" className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}>
+    <html lang="pl" data-scroll-behavior="smooth" className={`${archivo.variable} h-full antialiased`}>
       <head>
         <noscript>
           <style>{stylesWithoutJavaScript}</style>

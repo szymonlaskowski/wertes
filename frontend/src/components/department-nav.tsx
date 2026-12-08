@@ -24,7 +24,7 @@ export async function DepartmentNav() {
   return (
     <nav
       aria-label="Menu główne"
-      className="relative flex justify-between gap-x-4 px-2 whitespace-nowrap max-md:mask-r-from-85% max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap md:px-5"
+      className="flex justify-between gap-x-4 px-2 whitespace-nowrap max-md:mask-r-from-85% max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap md:px-5"
     >
       <MegaNav
         departments={departments.map((department) => ({
@@ -55,18 +55,18 @@ function DepartmentPanel({ department, categories }: { department: Category; cat
   const groups = [...productGroups, ...brands];
 
   return (
-    <>
-      <ul className="columns-5 gap-x-6">
+    <div className="page-width whitespace-normal">
+      <ul className="columns-4 gap-x-5">
         {groups.map((group) => (
           <PanelGroup key={group.id} group={group} categories={categories} />
         ))}
       </ul>
-      <p className="mt-4">
-        <Button variant="secondary" href={toLocalPath(department.permalink)}>
+      <p className="mt-1 border-t border-ink/15 pt-3">
+        <Button variant="primary" href={toLocalPath(department.permalink)}>
           Cały dział {department.name}, {productCountLabel(department.count)}
         </Button>
       </p>
-    </>
+    </div>
   );
 }
 
@@ -76,13 +76,13 @@ function PanelGroup({ group, categories }: { group: Category; categories: Catego
   const hasHiddenRows = rows.length > visibleRows.length;
 
   return (
-    <li className="mb-4 break-inside-avoid">
-      <Link href={toLocalPath(group.permalink)} className="font-semibold link-line">
-        {group.name}
-      </Link>{" "}
-      <span className="text-small text-mute tabular-nums">{formatCount(group.count)}</span>
+    <li className="mb-4 break-inside-avoid border-t border-ink/15 pt-1.5">
+      <Link href={toLocalPath(group.permalink)} className="flex items-baseline justify-between gap-2 font-medium">
+        <span className="link-line">{group.name}</span>
+        <span className="text-small font-normal text-mute tabular-nums">{formatCount(group.count)}</span>
+      </Link>
       {visibleRows.length > 0 && (
-        <ul className="mt-1 text-small">
+        <ul className="mt-1.5 space-y-0.5 text-small">
           {visibleRows.map((row) => (
             <li key={row.id}>
               <CountedLink category={row} />
@@ -91,7 +91,7 @@ function PanelGroup({ group, categories }: { group: Category; categories: Catego
         </ul>
       )}
       {hasHiddenRows && (
-        <Link href={toLocalPath(group.permalink)} className="mt-1 inline-block text-small font-semibold link-line">
+        <Link href={toLocalPath(group.permalink)} className="mt-1.5 inline-block text-small font-medium link-line">
           Wszystkie, {formatCount(rows.length)}
         </Link>
       )}

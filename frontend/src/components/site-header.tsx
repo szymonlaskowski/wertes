@@ -12,7 +12,7 @@ export async function SiteHeader() {
   const suggestibleCategories = listSuggestibleCategories(await listCategories());
 
   return (
-    <header className="border-b-2 border-surface">
+    <header className="relative border-b-2 border-surface">
       <TopBar />
       <div className="page-width flex flex-wrap items-end gap-x-3 gap-y-2 py-2 md:gap-x-5">
         <Link href="/" className="pb-1">

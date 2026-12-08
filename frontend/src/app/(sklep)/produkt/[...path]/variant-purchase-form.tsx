@@ -22,7 +22,7 @@ import { useGalleryFocus } from "./gallery-focus";
 import { ProductPrice } from "./product-price";
 
 const chipClassName =
-  "flex h-6 min-w-6 cursor-pointer items-center justify-center bg-surface px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink mouse:peer-enabled:peer-not-checked:hover:bg-accent peer-disabled:cursor-not-allowed peer-disabled:bg-paper peer-disabled:text-mute peer-disabled:line-through motion-reduce:transition-none";
+  "flex h-6 min-w-6 cursor-pointer items-center justify-center bg-surface px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink mouse:peer-enabled:peer-not-checked:hover:bg-ink/10 peer-disabled:cursor-not-allowed peer-disabled:bg-paper peer-disabled:text-mute peer-disabled:line-through motion-reduce:transition-none";
 
 const outOfStockChipClassName = "bg-paper text-mute outline-1 -outline-offset-1 outline-mute";
 

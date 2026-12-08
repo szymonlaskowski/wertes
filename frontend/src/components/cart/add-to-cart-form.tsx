@@ -72,7 +72,7 @@ export function AddToCartForm({
 }
 
 const stepButtonClassName =
-  "flex h-6 w-5 items-center justify-center bg-surface text-body font-semibold transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-accent active:scale-[0.92] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink motion-reduce:transition-none";
+  "flex h-6 w-5 items-center justify-center bg-surface text-body font-semibold transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-ink/10 active:scale-[0.92] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink motion-reduce:transition-none";
 
 type QuantityAndSubmitProps = {
   unit: string;

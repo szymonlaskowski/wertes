@@ -19,7 +19,7 @@ export function CheckSquare({ isChecked }: { isChecked: boolean }) {
 
 export function SizeSquareFace({ isSelected, children }: { isSelected: boolean; children: ReactNode }) {
   const isShownSelected = useShownAsSelected(isSelected);
-  const stateClassName = isShownSelected ? "bg-ink text-paper" : "bg-surface mouse:hover:bg-accent";
+  const stateClassName = isShownSelected ? "bg-ink text-paper" : "bg-surface mouse:hover:bg-ink/10";
   return (
     <span
       className={`flex h-6 min-w-6 items-center justify-center px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] motion-reduce:transition-none ${stateClassName}`}

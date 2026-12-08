@@ -93,7 +93,7 @@ export function MegaNav({ departments }: { departments: MegaNavDepartment[] }) {
                 panelRefs.current[index] = panel;
               }}
               data-mega-panel
-              className={`absolute inset-x-0 top-full z-20 px-2 pt-4 pb-5 transition-[opacity,translate,visibility] duration-(--duration-panel) ease-(--ease-out) max-md:hidden motion-reduce:transition-none md:px-5 ${panelPlacement(index, openIndex)}`}
+              className={`absolute inset-x-0 top-full z-20 pt-4 pb-5 transition-[opacity,translate,visibility] duration-(--duration-panel) ease-(--ease-out) max-md:hidden motion-reduce:transition-none ${panelPlacement(index, openIndex)}`}
             >
               {department.panel}
             </div>

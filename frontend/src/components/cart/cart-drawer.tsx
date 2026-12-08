@@ -114,7 +114,7 @@ function FilledCart({ cart, suggestions, cartUrl }: { cart: Cart } & CartDrawerP
         <Link
           href={CHECKOUT_PATH}
           onClick={closeCart}
-          className="mt-2 block bg-accent px-3 py-2 text-center font-semibold transition-[background-color,color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-ink mouse:hover:text-accent active:scale-[0.98] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink motion-reduce:transition-none"
+          className="mt-2 block bg-accent px-3 py-2 text-center font-semibold transition-[background-color,color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-ink mouse:hover:text-paper active:scale-[0.98] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink motion-reduce:transition-none"
         >
           Przejdź do kasy
         </Link>
@@ -299,7 +299,7 @@ function QuantityInput({ item }: { item: CartItem }) {
 }
 
 const stepperButtonClassName =
-  "flex size-4 items-center justify-center bg-surface font-semibold transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-accent active:scale-[0.92] disabled:pointer-events-none disabled:text-mute motion-reduce:transition-none";
+  "flex size-4 items-center justify-center bg-surface font-semibold transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) mouse:hover:bg-ink/10 active:scale-[0.92] disabled:pointer-events-none disabled:text-mute motion-reduce:transition-none";
 
 function QuantityStepper({ item }: { item: CartItem }) {
   const { isUpdating, changeQuantity, removeItem } = useCart();

@@ -11,13 +11,12 @@ const offers = [
 export function WholesaleBand() {
   return (
     <section aria-labelledby="dla-firm" className="bg-ink text-paper">
-      <div aria-hidden className="hazard-tape h-2" />
       <div className="page-width grid gap-x-3 gap-y-5 py-10 xl:grid-cols-4">
         <div className="reveal xl:col-span-2">
           <h2 id="dla-firm" className="text-title md:text-display">
             Ubierzemy całą załogę.
           </h2>
-          <p className="mt-2">
+          <p className="mt-3 max-w-lg text-paper/70">
             Kaski, buty i&nbsp;odzież dla całej firmy w&nbsp;jednym zamówieniu, a&nbsp;na kurtkach i&nbsp;kamizelkach
             umieścimy logo twojej firmy.
           </p>
@@ -32,9 +31,9 @@ export function WholesaleBand() {
         </div>
         <dl className="grid content-end gap-x-3 gap-y-3 sm:grid-cols-2 lg:grid-cols-4 xl:col-span-2 xl:grid-cols-2 *:reveal">
           {offers.map((offer) => (
-            <div key={offer.title}>
-              <dt className="text-figure text-accent">{offer.title}</dt>
-              <dd>{offer.detail}</dd>
+            <div key={offer.title} className="border-t border-paper/20 pt-1.5">
+              <dt className="font-medium text-accent">{offer.title}</dt>
+              <dd className="text-paper/70">{offer.detail}</dd>
             </div>
           ))}
         </dl>

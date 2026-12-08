@@ -10,7 +10,7 @@ export function DiscountSteps() {
         {company.bulkDiscounts.map((discount) => (
           <div
             key={discount.code}
-            className="flex min-h-24 flex-col justify-between chamfer-tile bg-surface p-2 last:min-h-36 md:p-3"
+            className="flex min-h-24 flex-col justify-between bg-surface p-2 last:min-h-36 md:p-3"
           >
             <dt className="font-semibold">Koszyk od&nbsp;{discount.from}</dt>
             <dd>
