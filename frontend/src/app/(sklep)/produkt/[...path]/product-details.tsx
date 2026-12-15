@@ -123,7 +123,7 @@ export function Description({ html }: { html: string }) {
         Opis produktu
       </h2>
       <div
-        className="max-w-prose [&_:is(h2,h3,h4)]:mt-3 [&_:is(h2,h3,h4)]:mb-1 [&_:is(h2,h3,h4)]:font-semibold [&_p]:mb-2"
+        className="gap-6 md:columns-2 [&_:is(h2,h3,h4)]:break-after-avoid [&_:is(h2,h3,h4)]:mt-3 [&_:is(h2,h3,h4)]:mb-1 [&_:is(h2,h3,h4)]:font-semibold [&_p]:mb-2"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </section>
@@ -273,6 +273,8 @@ export function LinkedVariants({ variants }: { variants: LinkedVariant[] }) {
           <li key={variant.url}>
             <Link
               href={toLocalPath(variant.url)}
+              prefetch={true}
+              transitionTypes={["variant-switch"]}
               className="relative block size-8 bg-surface outline-2 outline-transparent mouse:hover:outline-ink focus-visible:outline-ink"
             >
               <Image src={variant.image} alt={variant.name} fill sizes="64px" className="object-contain p-0.5 mix-blend-multiply" />
