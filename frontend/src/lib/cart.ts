@@ -1,5 +1,6 @@
 import { type } from "arktype";
 import { decodeHtmlEntities } from "./html-entities";
+import { formatZlote } from "./price-html";
 
 const textWithEntities = type("string").pipe(decodeHtmlEntities);
 
@@ -148,5 +149,5 @@ async function requestCart(
 }
 
 export function formatGrosze(grosze: number) {
-  return `${(grosze / 100).toFixed(2)} zł`;
+  return formatZlote(grosze / 100);
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readCurrentPrice, repairZeroVariablePrice } from "./price-html";
+import { readCurrentPrice, repairZeroVariablePrice, withPolishAmounts } from "./price-html";
 
 const nitrixParentPrice =
   '<span class="price">\n <span class="amount amount--netto">0.00<small class="woocommerce-price-suffix"> zł netto</small></span>\n' +
@@ -24,4 +24,16 @@ test("a real price passes through untouched", () => {
 
 test("the current price ignores the crossed out former price", () => {
   expect(readCurrentPrice(nitrixParentPrice)).toEqual({ net: 0, gross: 0 });
+});
+
+test("prices from WordPress read with a Polish decimal comma, thousands included", () => {
+  const wordpressPrice =
+    '<span class="price"><span class="amount amount--netto">8 589.39<small> zł netto</small></span><br><span class="amount">10 564.95<small> zł brutto</small></span></span>';
+
+  const shownPrice = withPolishAmounts(wordpressPrice);
+
+  expect(shownPrice).toContain(">8589,39<");
+  expect(shownPrice).toContain(">10\u00a0564,95<");
+  expect(readCurrentPrice(wordpressPrice)).toEqual({ net: 8589.39, gross: 10564.95 });
+  expect(readCurrentPrice(shownPrice)).toEqual({ net: 8589.39, gross: 10564.95 });
 });

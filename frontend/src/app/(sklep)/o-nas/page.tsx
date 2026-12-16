@@ -35,7 +35,7 @@ export default async function AboutPage() {
       </div>
       <dl className="mt-5 grid gap-3 sm:grid-cols-3 *:reveal">
         {figures.map((item) => (
-          <div key={item.label} className="flex flex-col-reverse border-t-4 border-ink pt-2">
+          <div key={item.label} className="flex flex-col-reverse">
             <dt>{item.label}</dt>
             <dd className="text-title tabular-nums">{item.figure}</dd>
           </div>

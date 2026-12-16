@@ -40,12 +40,14 @@ export function ProductTile({ product }: { product: ProductSummary }) {
           </div>
         )}
       </div>
-      <div className="mt-1 flex min-w-0 items-center gap-1 text-small text-mute">
+      <div className="mt-1 flex min-w-0 items-center gap-1 text-small text-mute max-md:flex-wrap max-md:gap-y-0">
         <StockStatus level={stockLevelOf(product.is_in_stock, product.low_stock_remaining)} />
         {product.sku && (
           <>
-            <span aria-hidden="true">·</span>
-            <span className="truncate">Kod {product.sku}</span>
+            <span aria-hidden="true" className="max-md:hidden">
+              ·
+            </span>
+            <span className="truncate max-md:basis-full">Kod {product.sku}</span>
           </>
         )}
       </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/button";
-import { Field, inputClassName } from "@/components/field";
+import { checkMarkClassName, Field, inputClassName } from "@/components/field";
 import { type Account, readAccount, register, signIn } from "@/lib/account";
 import { company } from "@/lib/company";
 import { AccountDashboard } from "./account-dashboard";
@@ -100,7 +100,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (account: Account) => vo
           <input name="email" type="email" autoComplete="email" required className={inputClassName} />
         </Field>
         <label className="flex items-start gap-1 text-small">
-          <input name="termsAccepted" type="checkbox" required className="mt-0.5 size-2 shrink-0 accent-ink" />
+          <input name="termsAccepted" type="checkbox" required className={`mt-0.5 ${checkMarkClassName}`} />
           <span>
             Akceptuję{" "}
             <Link href="/regulamin/" className="link-line">

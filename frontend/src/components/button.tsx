@@ -9,7 +9,7 @@ type ButtonProps = { variant: ButtonVariant; onInk?: boolean; children: ReactNod
 );
 
 const sharedClassName =
-  "inline-flex items-center justify-center px-3 py-1.5 text-body font-medium transition-[background-color,color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.97] focus-visible:outline-2 focus-visible:-outline-offset-4 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none";
+  "inline-flex items-center justify-center px-3 py-1.5 text-body font-medium transition-[background-color,color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-(--scale-press) focus-visible:outline-2 focus-visible:-outline-offset-4 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none";
 
 const onPaperClassNames: Record<ButtonVariant, string> = {
   primary: "bg-ink text-paper mouse:hover:bg-ink/80 focus-visible:outline-accent",

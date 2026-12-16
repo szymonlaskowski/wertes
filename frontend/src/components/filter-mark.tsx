@@ -22,7 +22,7 @@ export function SizeSquareFace({ isSelected, children }: { isSelected: boolean; 
   const stateClassName = isShownSelected ? "bg-ink text-paper" : "bg-surface mouse:hover:bg-ink/10";
   return (
     <span
-      className={`flex h-6 min-w-6 items-center justify-center px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] motion-reduce:transition-none ${stateClassName}`}
+      className={`flex h-6 min-w-6 items-center justify-center px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-(--scale-press) motion-reduce:transition-none ${stateClassName}`}
     >
       {children}
     </span>

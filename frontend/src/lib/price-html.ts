@@ -1,10 +1,21 @@
-const CURRENT_NET_AMOUNT = /amount amount--netto">([\d.]+)/;
-const CURRENT_GROSS_AMOUNT = /class="amount">([\d.]+)/;
+const CURRENT_NET_AMOUNT = /amount amount--netto">(\d[\d\s.,]*)/;
+const CURRENT_GROSS_AMOUNT = /class="amount">(\d[\d\s.,]*)/;
 const FORMER_PRICE = /<del>[\s\S]*?<\/del>/g;
+const WORDPRESS_AMOUNT = /\d[\d\s]*\.\d{2}/g;
 const STANDARD_POLISH_VAT_RATIO = 1.23;
 const GROSZE_PER_ZLOTY = 100;
 
+const polishAmount = new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export type PriceRange = { min_amount: string; max_amount: string } | null;
+
+export function formatZlote(amount: number) {
+  return `${polishAmount.format(amount)} zł`;
+}
+
+export function withPolishAmounts(priceHtml: string) {
+  return priceHtml.replace(WORDPRESS_AMOUNT, (amount) => polishAmount.format(parseAmount(amount)));
+}
 
 export function readCurrentPrice(priceHtml: string) {
   const currentPriceHtml = priceHtml.replace(FORMER_PRICE, "");
@@ -13,7 +24,12 @@ export function readCurrentPrice(priceHtml: string) {
   if (!net || !gross) {
     return null;
   }
-  return { net: Number(net[1]), gross: Number(gross[1]) };
+  return { net: parseAmount(net[1]), gross: parseAmount(gross[1]) };
+}
+
+function parseAmount(amountText: string) {
+  const withoutSpaces = amountText.replace(/\s/g, "");
+  return Number(withoutSpaces.replace(",", "."));
 }
 
 export function repairZeroVariablePrice(priceHtml: string, priceRange: PriceRange) {
@@ -38,8 +54,8 @@ export function repairZeroVariablePrice(priceHtml: string, priceRange: PriceRang
 
 function netToGrossRatio(priceHtml: string) {
   const formerAmounts: number[] = [];
-  for (const match of priceHtml.matchAll(/<del><span class="amount[^"]*">([\d.]+)/g)) {
-    formerAmounts.push(Number(match[1]));
+  for (const match of priceHtml.matchAll(/<del><span class="amount[^"]*">(\d[\d\s.,]*)/g)) {
+    formerAmounts.push(parseAmount(match[1]));
   }
   const [formerNet, formerGross] = formerAmounts;
   const hasFormerNetAndGross = formerNet > 0 && formerGross > 0;

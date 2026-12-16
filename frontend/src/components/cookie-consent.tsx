@@ -4,6 +4,7 @@ import { type } from "arktype";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/button";
+import { checkMarkOnInkClassName } from "@/components/field";
 
 const CONSENT_STORAGE_KEY = "wertes-cookie-consent-v1";
 
@@ -72,7 +73,7 @@ export function CookieConsent() {
     <section
       aria-labelledby="cookie-consent-title"
       data-cookie-consent
-      className="fixed right-12 bottom-2 left-2 z-40 grid max-h-[calc(100dvh-32px)] max-w-50 gap-2 overflow-y-auto bg-ink p-3 text-paper"
+      className="fixed right-2 bottom-2 left-2 z-40 grid md:left-auto max-h-[calc(100dvh-32px)] max-w-50 gap-2 overflow-y-auto bg-ink p-3 text-paper"
     >
       <h2 id="cookie-consent-title" className="font-semibold">
         Cenimy Twoją prywatność
@@ -131,7 +132,7 @@ function ConsentPreferences({ initialChoice, onSave }: ConsentPreferencesProps) 
       <ul className="grid gap-2">
         <li>
           <label className="flex items-start gap-1">
-            <input type="checkbox" checked disabled className="mt-0.5 size-2 shrink-0 accent-accent" />
+            <input type="checkbox" checked disabled className={`mt-0.5 ${checkMarkOnInkClassName}`} />
             <span>
               <span className="block font-semibold">Niezbędne</span>
               <span className="text-small">Konieczne do działania sklepu, np. koszyka. Zawsze włączone.</span>
@@ -145,7 +146,7 @@ function ConsentPreferences({ initialChoice, onSave }: ConsentPreferencesProps) 
                 type="checkbox"
                 checked={choice[category.name]}
                 onChange={(event) => setChoice({ ...choice, [category.name]: event.target.checked })}
-                className="mt-0.5 size-2 shrink-0 accent-accent"
+                className={`mt-0.5 ${checkMarkOnInkClassName}`}
               />
               <span>
                 <span className="block font-semibold">{category.title}</span>

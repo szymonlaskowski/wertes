@@ -89,7 +89,7 @@ function TreeLink({ category, isCurrent = false }: { category: Category; isCurre
     <Link
       href={toLocalPath(category.permalink)}
       aria-current={isCurrent ? "page" : undefined}
-      className="flex justify-between gap-1 py-0.5 aria-[current=page]:bg-accent aria-[current=page]:px-0.5 aria-[current=page]:font-semibold"
+      className="flex justify-between gap-1 py-0.5 max-md:py-1 aria-[current=page]:bg-accent aria-[current=page]:px-0.5 aria-[current=page]:font-semibold"
     >
       <span className="link-line">{category.name}</span>
       <span className="text-mute tabular-nums">{formatCount(category.count)}</span>
@@ -103,7 +103,7 @@ export function BackToParentLink({ parent }: { parent: Category | undefined }) {
   }
 
   return (
-    <Link href={toLocalPath(parent.permalink)} className="mt-1 inline-block font-semibold md:hidden">
+    <Link href={toLocalPath(parent.permalink)} className="mt-1 inline-block font-semibold max-md:py-1 md:hidden">
       <span aria-hidden="true">← </span>
       <span className="link-line">Wróć do: {parent.name}</span>
     </Link>

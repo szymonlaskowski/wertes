@@ -3,7 +3,7 @@ import { ProductTile } from "@/components/product-tile";
 import { CATALOG_ROOT_SLUG, findBySlug } from "@/lib/catalog";
 import { listBestsellersInStock, listCategories } from "@/lib/store-api";
 
-const BESTSELLERS_COUNT = 6;
+const BESTSELLERS_COUNT = 4;
 
 export async function Bestsellers() {
   const categories = await listCategories();
@@ -16,7 +16,7 @@ export async function Bestsellers() {
         Najczęściej kupowane
         <LogoDot />
       </h2>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 lg:grid-cols-6 *:reveal">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-4 *:reveal">
         {bestsellers.map((product) => (
           <ProductTile key={product.id} product={product} />
         ))}

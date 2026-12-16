@@ -1,11 +1,9 @@
-import { readCurrentPrice } from "@/lib/price-html";
+import { formatZlote, readCurrentPrice } from "@/lib/price-html";
 import { type QuantityDiscountTier, discountedAmount, findActiveTier } from "@/lib/quantity-discounts";
 
 export type QuantityDiscountOffer = { tiers: QuantityDiscountTier[]; countOf: string; priceHtml: string };
 
 type UnitPrice = NonNullable<ReturnType<typeof readCurrentPrice>>;
-
-const zloty = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" });
 
 export function QuantityDiscountTable({ offer, quantity }: { offer: QuantityDiscountOffer; quantity: number }) {
   if (offer.tiers.length === 0) {
@@ -62,8 +60,8 @@ export function QuantityDiscountTable({ offer, quantity }: { offer: QuantityDisc
       {hasUnitPrice && (
         <p aria-live="polite" className="mt-1 text-small">
           {quantity} {offer.countOf}:{" "}
-          <b className="font-semibold">{zloty.format(discountedAmount(unitPrice.gross, activePercentOff) * quantity)} brutto</b>
-          <span className="text-mute"> ({zloty.format(discountedAmount(unitPrice.net, activePercentOff) * quantity)} netto)</span>
+          <b className="font-semibold">{formatZlote(discountedAmount(unitPrice.gross, activePercentOff) * quantity)} brutto</b>
+          <span className="text-mute"> ({formatZlote(discountedAmount(unitPrice.net, activePercentOff) * quantity)} netto)</span>
         </p>
       )}
     </section>
@@ -90,8 +88,8 @@ function TierRow({ tier, nextTier, countOf, unitPrice, isActive }: TierRowProps)
       <td className="text-right">−{tier.percentOff}%</td>
       {unitPrice !== null && (
         <>
-          <td className="text-right">{zloty.format(discountedAmount(unitPrice.net, tier.percentOff))}</td>
-          <td className="text-right font-semibold">{zloty.format(discountedAmount(unitPrice.gross, tier.percentOff))}</td>
+          <td className="text-right">{formatZlote(discountedAmount(unitPrice.net, tier.percentOff))}</td>
+          <td className="text-right font-semibold">{formatZlote(discountedAmount(unitPrice.gross, tier.percentOff))}</td>
         </>
       )}
     </tr>

@@ -23,12 +23,12 @@ import { useGalleryFocus } from "./gallery-focus";
 import { ProductPrice } from "./product-price";
 
 const chipClassName =
-  "flex h-6 min-w-6 cursor-pointer items-center justify-center bg-surface px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink mouse:peer-enabled:peer-not-checked:hover:bg-ink/10 peer-disabled:cursor-not-allowed peer-disabled:bg-paper peer-disabled:text-mute peer-disabled:line-through motion-reduce:transition-none";
+  "flex h-6 min-w-6 cursor-pointer items-center justify-center bg-surface px-1 tabular-nums transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-(--scale-press) peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink mouse:peer-enabled:peer-not-checked:hover:bg-ink/10 peer-disabled:cursor-not-allowed peer-disabled:bg-paper peer-disabled:text-mute peer-disabled:line-through motion-reduce:transition-none";
 
 const outOfStockChipClassName = "bg-paper text-mute outline-1 -outline-offset-1 outline-mute";
 
 const swatchClassName =
-  "relative block size-8 cursor-pointer bg-surface transition-[scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.94] motion-reduce:transition-none outline-2 outline-offset-0 outline-transparent peer-checked:outline-ink peer-focus-visible:outline-ink mouse:peer-enabled:hover:outline-ink peer-disabled:cursor-not-allowed peer-disabled:bg-paper";
+  "relative block size-8 cursor-pointer bg-surface transition-[scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-(--scale-press) motion-reduce:transition-none outline-2 outline-offset-0 outline-transparent peer-checked:outline-ink peer-focus-visible:outline-ink mouse:peer-enabled:hover:outline-ink peer-disabled:cursor-not-allowed peer-disabled:bg-paper";
 
 const PHONE_WIDTH_QUERY = "(max-width: 767.98px)";
 
@@ -131,7 +131,17 @@ function SelectedVariantStock({
   if (!variant) {
     const missingChoices = picker.choices.filter((choice) => selection[choice.name] === undefined);
     const missingNames = missingChoices.map((choice) => choice.name.toLowerCase()).join(" i ");
-    return <p className="text-small">Wybierz {missingNames}, żeby zobaczyć cenę i stan.</p>;
+    const firstPriceHtml = picker.variants.at(0)?.priceHtml;
+    const variantsShareOnePrice = picker.variants.every((candidate) => candidate.priceHtml === firstPriceHtml);
+    let revealedFacts = "cenę i stan";
+    if (variantsShareOnePrice) {
+      revealedFacts = "stan";
+    }
+    return (
+      <p className="text-small">
+        Wybierz {missingNames}, żeby zobaczyć {revealedFacts}.
+      </p>
+    );
   }
 
   const variantName = picker.choices.map((choice) => optionLabel(choice, variant.choiceValues[choice.name])).join(", ");

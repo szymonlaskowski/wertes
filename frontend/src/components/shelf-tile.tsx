@@ -11,7 +11,7 @@ export function ShelfTile({ href, name, detail, isCurrent }: ShelfTileProps) {
     <Link
       href={href}
       aria-current={isCurrent ? "page" : undefined}
-      className={`block h-full px-2 py-1 focus-visible:outline-2 focus-visible:-outline-offset-4 transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-[0.98] motion-reduce:transition-none ${stateClassName}`}
+      className={`block h-full px-2 py-1 focus-visible:outline-2 focus-visible:-outline-offset-4 transition-[background-color,scale] duration-(--duration-reveal) ease-(--ease-out) active:scale-(--scale-press) motion-reduce:transition-none ${stateClassName}`}
     >
       <span className="block font-semibold">{name}</span>
       <span className="text-small tabular-nums">{detail}</span>

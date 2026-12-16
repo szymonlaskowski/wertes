@@ -10,7 +10,7 @@ export function DeliveryFacts() {
   return (
     <dl className="mt-5 grid gap-3 sm:grid-cols-3 *:reveal">
       {facts.map((fact) => (
-        <div key={fact.figure} className="border-t-4 border-ink pt-2">
+        <div key={fact.figure}>
           <dt className="text-figure">{fact.figure}</dt>
           <dd>{fact.detail}</dd>
         </div>

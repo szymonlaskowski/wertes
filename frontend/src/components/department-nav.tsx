@@ -61,7 +61,7 @@ function DepartmentPanel({ department, categories }: { department: Category; cat
           <PanelGroup key={group.id} group={group} categories={categories} />
         ))}
       </ul>
-      <p className="mt-1 border-t border-ink/15 pt-3">
+      <p className="mt-1">
         <Button variant="primary" href={toLocalPath(department.permalink)}>
           Cały dział {department.name}, {productCountLabel(department.count)}
         </Button>
@@ -76,7 +76,7 @@ function PanelGroup({ group, categories }: { group: Category; categories: Catego
   const hasHiddenRows = rows.length > visibleRows.length;
 
   return (
-    <li className="mb-4 break-inside-avoid border-t border-ink/15 pt-1.5">
+    <li className="mb-4 break-inside-avoid">
       <Link href={toLocalPath(group.permalink)} className="flex items-baseline justify-between gap-2 font-medium">
         <span className="link-line">{group.name}</span>
         <span className="text-small font-normal text-mute tabular-nums">{formatCount(group.count)}</span>

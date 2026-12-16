@@ -49,7 +49,7 @@ export function FilterSheet({ selectedCount, resultLabel, clearHref, children }:
             </button>
           </header>
           <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-3">{children}</div>
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-surface px-3 py-2">
+          <footer className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
             {clearHref !== null && (
               <Link href={clearHref} scroll={false} prefetch={false} className="shrink-0 text-small font-semibold">
                 <span className="link-line">Wyczyść filtry</span>

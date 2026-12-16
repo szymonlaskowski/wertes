@@ -1,10 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, type KeyboardEvent, startTransition, useEffect, useOptimistic, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  startTransition,
+  useEffect,
+  useOptimistic,
+  useState,
+} from "react";
 import { Button } from "@/components/button";
 import { useCart } from "@/components/cart/cart-provider";
-import { Field, inputClassName, inputOnSurfaceClassName } from "@/components/field";
+import { checkMarkClassName, Field, inputClassName, inputOnSurfaceClassName } from "@/components/field";
 import { SignInForm } from "@/app/(sklep)/konto/account-view";
 import { type Account, readAccount } from "@/lib/account";
 import { type Cart, type CartItem, formatGrosze, type ShippingRate } from "@/lib/cart";
@@ -36,7 +44,7 @@ const NO_SAVED_BUYER = {
 };
 type SavedBuyer = typeof NO_SAVED_BUYER;
 
-export function CheckoutForm() {
+export function CheckoutForm({ bestsellersForEmptyCart }: { bestsellersForEmptyCart: ReactNode }) {
   const { cart, isLoadingStoredCart, errorMessage } = useCart();
   const [savedAccount, setSavedAccount] = useState<Account | null>(null);
   const [isLoadingAccount, setIsLoadingAccount] = useState(true);
@@ -63,13 +71,16 @@ export function CheckoutForm() {
   }
   if (cart === null || cart.items_count === 0) {
     return (
-      <p className="mt-5">
-        Twój koszyk jest pusty.{" "}
-        <Link href="/" className="link-line">
-          Wróć do sklepu
-        </Link>
-        .
-      </p>
+      <>
+        <p className="mt-2 max-w-95">
+          Twój koszyk jest pusty.{" "}
+          <Link href="/" className="link-line font-semibold">
+            Wróć do sklepu
+          </Link>
+          .
+        </p>
+        {bestsellersForEmptyCart}
+      </>
     );
   }
   return (
@@ -242,7 +253,7 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
                     required
                     checked={paymentMethod === method.id}
                     onChange={() => setPaymentMethod(method.id)}
-                    className="mt-0.5 size-2 shrink-0 accent-ink"
+                    className={`mt-0.5 ${checkMarkClassName}`}
                   />
                   <span>
                     <span className="block font-semibold">{method.label}</span>
@@ -264,7 +275,7 @@ function FilledCheckout({ cart, savedBuyer }: { cart: Cart; savedBuyer: SavedBuy
         <OrderSummary cart={cart} />
         <CouponForm appliedCodes={cart.coupons.map((coupon) => coupon.code)} />
         <label className="flex items-start gap-1 text-small">
-          <input type="checkbox" required className="mt-0.5 size-2 shrink-0 accent-ink" />
+          <input type="checkbox" required className={`mt-0.5 ${checkMarkClassName}`} />
           <span>
             Przeczytałem i&nbsp;akceptuję{" "}
             <Link href="/regulamin/" className="link-line">
@@ -397,7 +408,7 @@ function DeliveryAddressSection({
           type="checkbox"
           checked={isDeliveringElsewhere}
           onChange={(event) => onToggle(event.currentTarget.checked)}
-          className="size-2 shrink-0 accent-ink"
+          className={checkMarkClassName}
         />
         Wyślij na inny adres niż adres do faktury
       </label>
@@ -530,7 +541,7 @@ function ShippingOptions({ packageId, rates }: { packageId: number; rates: Shipp
               checked={rate.rate_id === checkedRateId}
               disabled={isUpdating}
               onChange={() => chooseRate(rate.rate_id)}
-              className="size-2 shrink-0 translate-y-0.5 accent-ink"
+              className={`translate-y-0.5 ${checkMarkClassName}`}
             />
             <span className="flex-1">{rate.name}</span>
             <span className="tabular-nums">{formatGrosze(Number(rate.price))}</span>

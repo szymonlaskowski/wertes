@@ -115,6 +115,7 @@
   --duration-enter: 640ms;
   --duration-settle: 1600ms;
   --stagger: 80ms;
+  --scale-press: 0.97;
 }
 
 @utility enter-delay-* {
@@ -401,12 +402,16 @@ body {
   right: 2px !important;
 }
 
+#chat-widget-minimized {
+  display: none !important;
+}
+
 .grecaptcha-badge {
   visibility: hidden;
 }
 
 @media (width < 48rem) {
-  body:has([data-sticky-purchase-bar]) :is(#chat-widget-container, [data-cookie-consent]) {
+  body:has([data-sticky-purchase-bar]) [data-cookie-consent] {
     bottom: calc(var(--spacing) * 14) !important;
   }
 }

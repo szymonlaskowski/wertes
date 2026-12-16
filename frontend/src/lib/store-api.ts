@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import { cacheLife } from "next/cache";
 import { decodeHtmlEntities } from "./html-entities";
-import { type PriceRange, repairZeroVariablePrice } from "./price-html";
+import { type PriceRange, repairZeroVariablePrice, withPolishAmounts } from "./price-html";
 
 const PRODUCTS_PER_PAGE = 24;
 const PRODUCT_SUMMARY_FIELDS = "id,name,slug,permalink,type,sku,price_html,prices,is_in_stock,low_stock_remaining,images";
@@ -21,8 +21,9 @@ export type Category = typeof listedCategory.infer & { count: number };
 
 const priceRange = type({ min_amount: "string", max_amount: "string" }).or("null");
 
-function withRepairedPriceHtml<Fields extends { price_html: string; prices: { price_range: PriceRange } }>(fields: Fields) {
-  return { ...fields, price_html: repairZeroVariablePrice(fields.price_html, fields.prices.price_range) };
+function withShownPriceHtml<Fields extends { price_html: string; prices: { price_range: PriceRange } }>(fields: Fields) {
+  const repairedPriceHtml = repairZeroVariablePrice(fields.price_html, fields.prices.price_range);
+  return { ...fields, price_html: withPolishAmounts(repairedPriceHtml) };
 }
 
 const productSummaryFields = type({
@@ -39,7 +40,7 @@ const productSummaryFields = type({
   images: image.array(),
 });
 
-const productSummary = productSummaryFields.pipe((summary) => withRepairedPriceHtml(summary));
+const productSummary = productSummaryFields.pipe((summary) => withShownPriceHtml(summary));
 export type ProductSummary = typeof productSummary.infer;
 
 const productFields = productSummaryFields.merge({
@@ -63,7 +64,7 @@ const productFields = productSummaryFields.merge({
   }).array(),
 });
 
-const product = productFields.pipe((fields) => withRepairedPriceHtml(fields));
+const product = productFields.pipe((fields) => withShownPriceHtml(fields));
 export type Product = typeof product.infer;
 
 const categoryDescription = type({ description: "string" });
@@ -397,7 +398,7 @@ const variationDetails = type({
   is_in_stock: "boolean",
   low_stock_remaining: "number | null",
   images: image.array(),
-});
+}).pipe((details) => ({ ...details, price_html: withPolishAmounts(details.price_html) }));
 export type VariationDetails = typeof variationDetails.infer;
 
 export async function listVariationDetails(productId: number) {

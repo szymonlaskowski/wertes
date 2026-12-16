@@ -4,7 +4,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/button";
-import { Field, inputClassName } from "@/components/field";
+import { checkMarkClassName, Field, inputClassName } from "@/components/field";
 import { company } from "@/lib/company";
 import { type ContactFormResult, RECAPTCHA_SITE_KEY, sendContactForm } from "@/lib/contact-form";
 
@@ -108,7 +108,7 @@ export function ContactForm() {
 function Consent({ name, children }: { name: string; children: ReactNode }) {
   return (
     <label className="flex items-start gap-1 text-small">
-      <input type="checkbox" name={name} value="1" required className="mt-0.5 size-2 shrink-0 accent-ink" />
+      <input type="checkbox" name={name} value="1" required className={`mt-0.5 ${checkMarkClassName}`} />
       <span>{children}</span>
     </label>
   );

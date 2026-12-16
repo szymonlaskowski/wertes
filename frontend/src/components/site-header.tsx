@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { DepartmentNav } from "@/components/department-nav";
 import { CartButton } from "@/components/cart/cart-button";
+import { ChatButton } from "@/components/help-widget";
 import { AccountIcon } from "@/components/icons";
 import { SearchBox } from "@/components/search-box";
 import { listSuggestibleCategories } from "@/lib/catalog";
@@ -41,9 +42,10 @@ function TopBar() {
         <b className="font-semibold max-sm:hidden">Sklep i&nbsp;hurtownia BHP</b>
         <span>Darmowa dostawa od&nbsp;{company.freeShippingFrom}</span>
         <span className="max-md:hidden">Faktura VAT do&nbsp;każdego zamówienia</span>
+        <ChatButton className="-my-1 ml-auto cursor-pointer py-1 font-semibold focus-visible:outline-2 focus-visible:outline-accent" />
         <a
           href={company.emailHref}
-          className="-my-1 ml-auto py-1 font-semibold focus-visible:outline-2 focus-visible:outline-accent"
+          className="-my-1 py-1 font-semibold focus-visible:outline-2 focus-visible:outline-accent"
         >
           <span className="link-line">{company.email}</span>
         </a>

@@ -21,7 +21,7 @@ export function Hero({
   ownBrandProduct: ProductSummary | undefined;
 }) {
   return (
-    <section aria-labelledby="od-stop-do-glow" className="max-md:-order-2">
+    <section aria-labelledby="od-stop-do-glow">
       <div className="relative flex min-h-64 items-end overflow-clip md:min-h-80">
         <Image
           src={wordpressUrl(BANNER_PHOTO)}
@@ -50,7 +50,7 @@ export function Hero({
         </div>
       </div>
       <div className="page-width">
-        <div className="mt-3 grid gap-3 max-md:hidden md:grid-cols-2 *:reveal">
+        <div className="mt-3 grid gap-3 md:grid-cols-2 *:reveal">
           <FootwearTile footwear={footwear} />
           <OwnBrandTile product={ownBrandProduct} />
         </div>

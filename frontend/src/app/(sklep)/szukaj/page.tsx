@@ -102,7 +102,7 @@ async function SearchResults({ params }: { params: Awaited<PageProps<"/szukaj">[
     return (
       <>
         <PageTitle>„{query}”</PageTitle>
-        <p className="mt-1 text-mute">{resultCountLabel(total, category)}</p>
+        <p className="mt-2 max-w-95">Nic nie znaleziono. Spróbuj krótszej nazwy albo samego kodu.</p>
         <SelectedFilters viewUrl={viewUrl} view={view} facets={facets} />
         <Bestsellers />
       </>
@@ -287,9 +287,6 @@ function readPage(value: string | string[] | undefined) {
 }
 
 function resultCountLabel(total: number, category: Category | undefined) {
-  if (total === 0) {
-    return "Nic nie znaleziono. Spróbuj krótszej nazwy albo samego kodu.";
-  }
   if (category) {
     return `${productCountLabel(total)} w: ${category.name}`;
   }

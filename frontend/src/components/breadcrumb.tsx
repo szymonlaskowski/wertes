@@ -12,7 +12,7 @@ export function Breadcrumb({ trail }: { trail: Category[] }) {
       <ol className="flex flex-wrap gap-x-3 text-small text-mute">
         {trail.map((category) => (
           <li key={category.id}>
-            <Link href={toLocalPath(category.permalink)}>
+            <Link href={toLocalPath(category.permalink)} className="inline-block max-md:py-1">
               <span className="link-line">{category.name}</span>
             </Link>
           </li>
